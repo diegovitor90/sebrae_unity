@@ -2,6 +2,28 @@
 
 O quadro descreve entregas observáveis, sem porcentagens de esforço. Um modelo disponível ainda pode exigir toda a lógica de interação.
 
+## Estado em 03/12/2026
+
+As cinco etapas do expediente estão encadeadas no `main` e passam na verificação automática "Trilha no prédio". Nada foi validado no Quest ainda. Detalhes: [relatório da revisão](RELATORIO_PARA_A_EQUIPE.md) e [auditoria técnica](AUDITORIA_2026-12-03.md).
+
+### Decisão: o anexo da descompressão entra nesta entrega
+
+O plano previa a descompressão provisória nesta etapa e o anexo definitivo na Etapa 3. O anexo foi antecipado: entrou no `main` pelo PR #12, funciona e passou nos testes.
+
+**Decisão:** o anexo faz parte desta entrega. A Etapa 3 fica concluída antes do previsto, sujeita ao teste no Quest. Não há descompressão provisória separada.
+
+As regras de acesso continuam as do plano:
+
+- A fachada fica fechada o tempo todo.
+- A porta de vidro dos fundos só abre depois dos seis itens organizados.
+- O anexo só aparece e só pode ser acessado depois disso, pela porta com maçaneta dos fundos.
+
+> A branch `feature/etapa3-boliche` usa "etapa 3" em outro sentido (era a terceira etapa de desenvolvimento, o boliche). No plano, Etapa 3 é o anexo.
+
+### O que falta
+
+O que falta está nas [Issues](https://github.com/diegovitor90/sebrae_unity/issues), cada uma com responsável proposto: teste no Quest (desempenho, conforto, legibilidade e controles), teste do XR Device Simulator e teste com alguém que não conhece o projeto.
+
 ## Prioridade imediata
 
 | Prioridade | Entrega | Critério de conclusão |
