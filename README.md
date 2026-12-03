@@ -6,6 +6,16 @@ A cena de entrega inclui o expediente completo e a sala de descompressão. A ver
 
 ![Prévia do ambiente](Previews/SebraeLab_Interior.png)
 
+## Estado atual (03/12/2026)
+
+| Item | Situação |
+| --- | --- |
+| Expediente completo, do gerente à descompressão | Pronto no editor; verificação "Trilha no prédio" aprovada |
+| Anexo da descompressão (Etapa 3) | Antecipado para esta entrega ([decisão](docs/ROADMAP.md#decisão-o-anexo-da-descompressão-entra-nesta-entrega)) |
+| Revisão de qualidade | Concluída: 3 problemas encontrados e corrigidos ([relatório para a equipe](docs/RELATORIO_PARA_A_EQUIPE.md) · [auditoria técnica](docs/AUDITORIA_2026-12-03.md)) |
+| Teste com o XR Device Simulator | Pendente ([Issues](https://github.com/diegovitor90/sebrae_unity/issues)) |
+| Validação no Quest | Pendente ([Issues](https://github.com/diegovitor90/sebrae_unity/issues)) |
+
 ## Comece por aqui
 
 1. Instale **Unity 6000.0.83f1** pelo Unity Hub.
@@ -18,9 +28,9 @@ cd sebrae_unity
 
 3. No Unity Hub, adicione a pasta que contém **Assets, Packages e ProjectSettings**. Aguarde a importação e a compilação.
 4. No menu superior do editor, abra **Sebrae Lab → Missao 01 → 2 - Abrir missao do gerente**.
-5. Para teclado e mouse, pare o Play, ative **Sebrae Lab → 4 - Alternar simulador PC** e clique em **▶ Play**.
+5. Clique em **▶ Play**. O padrão é teclado e mouse (WASD). Para testar com os controles VR simulados, marque antes **Sebrae Lab → 5 - Testar com XR Device Simulator**.
 
-Se o simulador já estiver ativo, basta iniciar o Play. O menu **Sebrae Lab** fica na barra superior, junto de File, Edit e Window. Ele não é a pasta da janela Project.
+O menu **Sebrae Lab** fica na barra superior, junto de File, Edit e Window. Ele não é a pasta da janela Project.
 
 [Instalação e primeiros testes](docs/COMECE_AQUI.md) · [Índice da documentação](docs/README.md)
 

@@ -17,8 +17,9 @@ namespace SebraeLab.Editor {
   public const string ScenePath="Assets/SebraeLab/Scenes/SebraeLab_Exploracao.unity";
   static Dictionary<string,Material> mats;
   static EnvironmentSetup(){EditorApplication.delayCall+=Auto;}
-  static void Auto(){if(EditorApplication.isCompiling||EditorApplication.isUpdating){EditorApplication.delayCall+=Auto;return;}if(!File.Exists(ScenePath))Create();
-   else if(!File.Exists("Logs/environment-validation.json")){Open();FinalizeEnvironment();}}
+  static void Auto(){if(EditorApplication.isCompiling||EditorApplication.isUpdating){EditorApplication.delayCall+=Auto;return;}// Só monta se a cena não existe. Antes, um clone novo (sem Logs/, fora do Git) reabria a cena e regravava
+   // materiais e prévias, sujando o Git e trocando a cena aberta. Para refazer, use o menu Sebrae Lab/Ambiente.
+   if(!File.Exists(ScenePath))Create();}
   static Material Material(string name,string texture,Color color,float metallic=0,float smooth=.15f){
    var path=Root+"/Materials/"+name+".mat";var m=AssetDatabase.LoadAssetAtPath<Material>(path);
    if(!m){m=new Material(Shader.Find("Standard"));AssetDatabase.CreateAsset(m,path);}m.color=color;m.SetFloat("_Metallic",metallic);m.SetFloat("_Glossiness",smooth);m.enableInstancing=true;

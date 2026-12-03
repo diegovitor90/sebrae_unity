@@ -37,7 +37,7 @@ namespace SebraeLab.Editor
 
         /// <summary>Seções, na ordem em que rodam. Cada tarefa do plano acrescenta as suas.</summary>
         static readonly Func<ManagerMission, Relatorio, IEnumerator>[] Passos = { Abertura, Sala2, MuralECafe, Organizacao, Vestigios, Guia, Seta, ForaDeOrdem,
-            PortaDosFundos, Caminhada, Descompressao, PaineisEParedes, Simulador, Orcamento };
+            PortaDosFundos, Caminhada, Descompressao, PaineisEParedes, Recuperacao, Simulador, Orcamento };
 
         static DateTime pedidoCancelado;
 
@@ -860,6 +860,55 @@ namespace SebraeLab.Editor
             corpo.rotation = giro;
             corpo.transform.SetPositionAndRotation(posicao, giro);
             Physics.SyncTransforms();
+        }
+
+        static IEnumerator Recuperacao(ManagerMission mission, Relatorio r)
+        {
+            r.Secao("Objetos perdidos voltam sem recomeçar");
+            yield return null;
+            foreach (var (nome, inicio, perdido, motivo) in new[] {
+                ("Cartilha de inovação", PlantaDaTrilha.Cartilha, new Vector3(2.6f, .05f, -2.03f), "no chão"),
+                ("Protótipo", PlantaDaTrilha.Prototipo, new Vector3(2.6f, 2.48f, -2.03f), "alto demais (sobre um apoio)") })
+            {
+                var corpo = Object.FindObjectsByType<Rigidbody>(FindObjectsSortMode.None).FirstOrDefault(b => b.name == nome);
+                var pega = corpo ? corpo.GetComponent<XRGrabInteractable>() : null;
+                if (!pega) { r.Check(false, $"{nome} não encontrado"); continue; }
+                // Apoio parado sob o objeto alto, retirado no fim.
+                GameObject apoio = null;
+                if (perdido.y > 1f)
+                {
+                    apoio = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                    apoio.name = "Apoio do teste";
+                    apoio.transform.position = perdido - Vector3.up * .18f;
+                    apoio.transform.localScale = new Vector3(.6f, .1f, .6f);
+                }
+                Colocar(corpo, perdido, Quaternion.identity);
+                yield return new WaitForSeconds(InternshipDay.TempoParaDevolver * .5f);
+                bool aindaLa = Vector3.Distance(corpo.position, inicio) > .3f;
+                yield return new WaitForSeconds(InternshipDay.TempoParaDevolver * .5f + 1.5f);
+                float distancia = Vector3.Distance(corpo.position, inicio);
+                if (apoio) Object.Destroy(apoio);
+                r.Check(aindaLa, $"{nome} {motivo} não volta antes do prazo");
+                r.Check(distancia < .3f, $"{nome} {motivo} volta à origem em até {InternshipDay.TempoParaDevolver + 1.5f:0.#} s (a {distancia:0.00} m)");
+            }
+            var segurado = Object.FindObjectsByType<Rigidbody>(FindObjectsSortMode.None).FirstOrDefault(b => b.name == "Cartilha de inovação");
+            if (segurado)
+            {
+                var pega = segurado.GetComponent<XRGrabInteractable>();
+                var xr = Object.FindFirstObjectByType<XRInteractionManager>();
+                var mao = new GameObject("Mão do teste de recuperação");
+                mao.AddComponent<SphereCollider>().isTrigger = true;
+                var interactor = mao.AddComponent<UnityEngine.XR.Interaction.Toolkit.Interactors.XRDirectInteractor>();
+                mao.transform.position = new Vector3(2.6f, .2f, -2.03f);
+                yield return null;
+                xr.SelectEnter((UnityEngine.XR.Interaction.Toolkit.Interactors.IXRSelectInteractor)interactor, (IXRSelectInteractable)pega);
+                yield return new WaitForSeconds(InternshipDay.TempoParaDevolver + 1.5f);
+                bool naMao = pega.isSelected;
+                float longe = Vector3.Distance(segurado.position, PlantaDaTrilha.Cartilha);
+                if (pega.isSelected) xr.SelectExit((UnityEngine.XR.Interaction.Toolkit.Interactors.IXRSelectInteractor)interactor, (IXRSelectInteractable)pega);
+                Object.Destroy(mao);
+                r.Check(!naMao || longe > .3f, $"objeto na mão, abaixo da origem, não é tirado da mão (na mão: {naMao}; a {longe:0.00} m da origem)");
+            }
         }
 
         static IEnumerator Simulador(ManagerMission mission, Relatorio r)

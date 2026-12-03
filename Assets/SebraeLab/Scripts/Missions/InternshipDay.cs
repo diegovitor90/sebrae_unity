@@ -244,11 +244,43 @@ namespace SebraeLab.Missions
                 Shape("Parede lateral",new Vector3(x+s*width/2,1.6f,0),new Vector3(.14f,3.2f,depth),teal);
                 Shape("Parede de fundo",new Vector3(x,1.6f,s*depth/2),new Vector3(width,3.2f,.14f),navy);}
         }
-        XRGrabInteractable Grab(GameObject g)
+        /// <summary>Segundos que um objeto fica parado num lugar ruim antes de voltar sozinho à origem.</summary>
+        public const float TempoParaDevolver = 6f;
+        /// <summary>Acima desta altura (m) o objeto parado conta como fora de alcance (em cima de armário, luminária).</summary>
+        public const float AlturaForaDeAlcance = 2.3f;
+        /// <summary>Quanto (m) abaixo da posição inicial o objeto parado conta como caído (no chão, atrás de móvel).</summary>
+        public const float QuedaQueDevolve = .2f;
+
+        /// <summary>Dentro do prédio ou, depois de liberado, do anexo.</summary>
+        bool Alcancavel(Vector3 p) =>
+            PlantaDaTrilha.Predio.Contains(p) || (descompressao && descompressao.gameObject.activeInHierarchy && PlantaDaTrilha.Anexo.Contains(p));
+
+        /// <summary>
+        /// Objeto que se pega com a mão. Se cair pelo piso, volta na hora. Se ficar parado no chão abaixo de onde
+        /// começou, alto demais ou fora do prédio por <see cref="TempoParaDevolver"/> segundos, volta à origem e a
+        /// placa avisa: nada se perde a ponto de exigir recomeçar a missão. <paramref name="recuperar"/> falso
+        /// (bola de boliche, que para no fim da pista por regra) mantém só a volta por queda no vazio.
+        /// </summary>
+        XRGrabInteractable Grab(GameObject g,bool recuperar=true)
         {
             var rb=g.AddComponent<Rigidbody>();rb.collisionDetectionMode=CollisionDetectionMode.ContinuousDynamic;
             var grab=g.AddComponent<XRGrabInteractable>();var start=g.transform.position; var rot=g.transform.rotation;
-            ticks.Add(()=>{if(!grab.isSelected && g.transform.position.y < -1)ResetBody(rb,start,rot);});return grab;
+            float parado=0f;
+            ticks.Add(()=>{
+                // Na mão, entregue (cinemático) ou desligado pela etapa: não mexe.
+                if(grab.isSelected || !grab.enabled || rb.isKinematic){parado=0f;return;}
+                var p=rb.position;
+                if(p.y < -1){ResetBody(rb,start,rot);parado=0f;return;}
+                if(!recuperar)return;
+                bool perdido=!Alcancavel(p) || p.y > AlturaForaDeAlcance || p.y < start.y-QuedaQueDevolve;
+                if(!perdido || rb.linearVelocity.sqrMagnitude > .01f){parado=0f;return;}
+                parado+=Time.deltaTime;
+                if(parado < TempoParaDevolver)return;
+                parado=0f;
+                ResetBody(rb,start,rot);
+                if(etapas) etapas.Avisar(g.name+" voltou ao lugar de origem.");
+            });
+            return grab;
         }
         void ResetBody(Rigidbody rb,Vector3 p,Quaternion r)
         {if(!rb.isKinematic){rb.linearVelocity=Vector3.zero;rb.angularVelocity=Vector3.zero;}rb.position=p;rb.rotation=r;rb.Sleep();}
@@ -486,7 +518,7 @@ namespace SebraeLab.Missions
             Shape("Suporte da bola",ballPos-Vector3.up*.48f,new Vector3(.65f,.68f,.65f),navy);
             foreach(float side in new[]{-1f,1f})
                 Shape("Trilho do berço",ballPos+new Vector3(side*.104f,-.123f,0),new Vector3(.053f,.055f,.49f),gold);
-            var ball=Grab(Shape("Bola de boliche",ballPos,Vector3.one*.31f,teal,PrimitiveType.Sphere));
+            var ball=Grab(Shape("Bola de boliche",ballPos,Vector3.one*.31f,teal,PrimitiveType.Sphere),recuperar:false);
             var bowling=gameObject.AddComponent<BowlingLane>();
             bowling.Configurar(lane.GetComponent<Collider>(),gutterFloors,gutterLips,pins,ball,board);
             Station("REARMAR BOLICHE",L(new Vector3(43,1,-3)),bowling.Rearmar,guinada:guinada);
