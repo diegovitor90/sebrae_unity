@@ -26,7 +26,9 @@ namespace SebraeLab.Editor {
   static VRProjectSetup(){ EditorApplication.delayCall += AutoSetup; }
   static void AutoSetup(){
    if(EditorApplication.isCompiling || EditorApplication.isUpdating){EditorApplication.delayCall+=AutoSetup;return;}
-   if(!File.Exists(ScenePath) || !File.Exists("vr-scene-v2.txt")) Setup();
+   // Só monta se a cena de teste não existe. O marcador vr-scene-v2.txt fica fora do Git: exigir o arquivo fazia
+   // todo clone novo rodar Setup(), que reescreve ProjectSettings e a cena de teste. Para refazer, use o menu.
+   if(!File.Exists(ScenePath)) Setup();
   }
   [MenuItem("Sebrae Lab/1 - Preparar base VR")]
   public static void Setup(){

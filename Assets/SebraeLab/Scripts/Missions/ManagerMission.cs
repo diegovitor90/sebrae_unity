@@ -37,14 +37,43 @@ namespace SebraeLab.Missions
         float nextCheck;
 
         public InternshipDay day { get; private set; }
+        /// <summary>
+        /// Chave do EditorPrefs do modo de teste com o XR Device Simulator (menu Sebrae Lab → 5). Desligado, o Play no
+        /// editor usa o jogador PC (WASD e mouse), que desliga o rig VR e o simulador; ligado, mantém o rig VR e liga
+        /// o simulador, para testar os controles, o raio e o gatilho como no Quest.
+        /// </summary>
+        public const string ChaveModoSimuladorXR = "SebraeLab.ModoSimuladorXR";
+        public const string NomeDoSimulador = "Simulador PC - excluido da build";
+
         void Start() {
-#if UNITY_EDITOR || UNITY_STANDALONE
+#if UNITY_EDITOR
+            if (UnityEditor.EditorPrefs.GetBool(ChaveModoSimuladorXR, false)) LigarSimuladorXR();
+            else gameObject.AddComponent<DesktopPlayer>().Initialize(this);
+#elif UNITY_STANDALONE
             gameObject.AddComponent<DesktopPlayer>().Initialize(this);
 #endif
             // Retorno de hover e clique no botão do painel. Configurado na cena pelo Inspector, é respeitado.
             if (conversationButton && !conversationButton.GetComponent<MissionButton>())
                 conversationButton.gameObject.AddComponent<MissionButton>();
             day =gameObject.AddComponent<InternshipDay>(); day.Initialize(this); dialogue[dialogue.Length-1]="Sua sala é a Sala 2, no corredor do fundo do prédio. Siga a luz dourada até a porta e abra pela maçaneta amarela."; RestartMission(); }
+#if UNITY_EDITOR
+        void LigarSimuladorXR()
+        {
+            GameObject simulador = null;
+            foreach (var t in FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                if (t.name == NomeDoSimulador) { simulador = t.gameObject; break; }
+            if (!simulador)
+            {
+                Debug.LogError("SEBRAE_SIMULADOR ausente na cena: rode Sebrae Lab → Missao 01 → 1 - Montar missao do gerente. Usando o jogador PC.");
+                gameObject.AddComponent<DesktopPlayer>().Initialize(this);
+                return;
+            }
+            if (playerRoot) playerRoot.gameObject.SetActive(true);
+            simulador.SetActive(true);
+            Debug.Log("SEBRAE_SIMULADOR ligado: rig VR com XR Device Simulator.");
+        }
+#endif
+
         void Update()
         {
 #if UNITY_EDITOR || UNITY_STANDALONE
