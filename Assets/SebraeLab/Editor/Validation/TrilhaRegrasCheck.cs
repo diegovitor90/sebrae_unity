@@ -9,7 +9,7 @@ using SebraeLab.Missions;
 namespace SebraeLab.Editor
 {
     /// <summary>
-    /// Teste em EditMode das regras da trilha no prédio: onde o feixe acende em cada estado, quando a seta aparece e
+    /// Teste em EditMode das regras da trilha no prédio: onde o marcador fica e o que diz em cada estado, quando a seta aparece e
     /// se cada peça da planta fica na sala certa. Resultado em Logs/trilha-regras-check.txt.
     /// </summary>
     public static class TrilhaRegrasCheck
@@ -35,62 +35,84 @@ namespace SebraeLab.Editor
             EstadoDaTrilha Estado(ManagerMissionState gerente, EtapaExpediente etapa) => new EstadoDaTrilha { Gerente = gerente, Etapa = etapa };
             const ManagerMissionState Concluido = ManagerMissionState.Completed;
 
-            texto.AppendLine("== Feixe");
-            Check(Igual(GuiaDaTrilha.Destino(Estado(ManagerMissionState.FindManager, EtapaExpediente.Sala)), PlantaDaTrilha.FeixeDoGerente),
-                "procurando o gerente: feixe diante do gerente");
-            Check(Igual(GuiaDaTrilha.Destino(Estado(ManagerMissionState.Dialogue, EtapaExpediente.Sala)), PlantaDaTrilha.FeixeDoGerente),
-                "na conversa: feixe continua diante do gerente");
-            Check(Igual(GuiaDaTrilha.Destino(Estado(ManagerMissionState.FindRoom, EtapaExpediente.Sala)), PlantaDaTrilha.FeixeDaPortaDaSala2),
-                "procurando a sala: feixe na porta da Sala 2");
-            Check(Igual(GuiaDaTrilha.Destino(Estado(Concluido, EtapaExpediente.Sala)), PlantaDaTrilha.FeixeDaPortaDaSala2),
-                "sala concluída, etapa ainda Sala: feixe fica na porta");
-            Check(Igual(GuiaDaTrilha.Destino(Estado(Concluido, EtapaExpediente.Mural)), PlantaDaTrilha.FeixeDoMural), "mural: feixe diante do mural");
-            Check(Igual(GuiaDaTrilha.Destino(Estado(Concluido, EtapaExpediente.Cafe)), PlantaDaTrilha.FeixeDaBancada), "café ainda na bancada: feixe na bancada");
+            texto.AppendLine("== Marcador (alvo e frase)");
+            bool Frase(EstadoDaTrilha e, string esperada) => GuiaDaTrilha.Alvo(e).Frase == esperada;
+            Vector3 Ponto(EstadoDaTrilha e) => GuiaDaTrilha.Alvo(e).Ponto;
+            Check(Igual(Ponto(Estado(ManagerMissionState.FindManager, EtapaExpediente.Sala)), PlantaDaTrilha.AlvoDoGerente)
+                  && Frase(Estado(ManagerMissionState.FindManager, EtapaExpediente.Sala), "Falar com o gerente"),
+                "procurando o gerente: marcador sobre a cabeça dele, 'Falar com o gerente'");
+            Check(Igual(Ponto(Estado(ManagerMissionState.Dialogue, EtapaExpediente.Sala)), PlantaDaTrilha.AlvoDoGerente),
+                "na conversa: o marcador continua sobre o gerente");
+            Check(Igual(Ponto(Estado(ManagerMissionState.FindRoom, EtapaExpediente.Sala)), PlantaDaTrilha.AlvoDaPortaDaSala2)
+                  && Frase(Estado(ManagerMissionState.FindRoom, EtapaExpediente.Sala), "Entrar na Sala 2"),
+                "procurando a sala: marcador no topo da porta da Sala 2");
+            Check(Igual(Ponto(Estado(Concluido, EtapaExpediente.Sala)), PlantaDaTrilha.AlvoDaPortaDaSala2),
+                "sala concluída, etapa ainda Sala: marcador fica na porta");
+            Check(Igual(Ponto(Estado(Concluido, EtapaExpediente.Mural)), PlantaDaTrilha.AlvoDoMural)
+                  && Frase(Estado(Concluido, EtapaExpediente.Mural), "Ler o mural"),
+                "mural: marcador no botão, 'Ler o mural'");
+            Check(Igual(Ponto(Estado(Concluido, EtapaExpediente.Cafe)), PlantaDaTrilha.CopoDeCafe)
+                  && Frase(Estado(Concluido, EtapaExpediente.Cafe), "Pegar o café"),
+                "café na bancada: marcador no copo, 'Pegar o café'");
             var cafe = Estado(Concluido, EtapaExpediente.Cafe);
             cafe.CafeNaMao = true;
-            Check(Igual(GuiaDaTrilha.Destino(cafe), PlantaDaTrilha.FeixeDoPires), "café na mão: feixe diante do pires");
+            Check(Igual(Ponto(cafe), PlantaDaTrilha.Pires) && Frase(cafe, "Levar o café à Sala 2"),
+                "café na mão: marcador no pires, 'Levar o café à Sala 2'");
 
             var livro = Estado(Concluido, EtapaExpediente.Organizacao);
             livro.ProximoItem = PlantaDaTrilha.InicioDosLivros[0];
-            Check(Igual(GuiaDaTrilha.Destino(livro), new Vector3(-3.7f, 0f, -6.85f)),
-                "organização, mão vazia: feixe no corredor interno, na altura do livro 1");
+            livro.TipoDoItem = TipoDeItem.Livro;
+            Check(Igual(Ponto(livro), PlantaDaTrilha.InicioDosLivros[0]) && Frase(livro, "Pegar o livro"),
+                "organização, mão vazia: marcador no livro, 'Pegar o livro'");
             livro.DestinoDoItemNaMao = PlantaDaTrilha.DestinoDosLivros[0];
-            Check(Igual(GuiaDaTrilha.Destino(livro), new Vector3(-4.5f, 0f, -6.85f)),
-                "livro na mão: feixe diante da estante, sem encostar na parede");
+            Check(Igual(Ponto(livro), PlantaDaTrilha.DestinoDosLivros[0]) && Frase(livro, "Guardar o livro na estante"),
+                "livro na mão: marcador na estante, 'Guardar o livro na estante'");
             var cadeira = Estado(Concluido, EtapaExpediente.Organizacao);
             cadeira.ProximoItem = PlantaDaTrilha.InicioDasCadeiras[0];
-            Check(Igual(GuiaDaTrilha.Destino(cadeira), new Vector3(-.7f, 0f, -6.85f)),
-                "cadeira 1 a pegar: feixe no corredor interno, na altura dela");
-            Check(Igual(GuiaDaTrilha.Destino(Estado(Concluido, EtapaExpediente.Organizacao)), PlantaDaTrilha.FeixeDaPortaDosFundos),
-                "organização sem item pendente: feixe na porta dos fundos");
-            Check(Igual(GuiaDaTrilha.Destino(Estado(Concluido, EtapaExpediente.Descompressao)), PlantaDaTrilha.FeixeDaPortaDosFundos),
-                "expediente concluído, porta fechando: feixe na porta dos fundos");
-            var aberta = Estado(Concluido, EtapaExpediente.Descompressao);
-            aberta.PortaDosFundosAberta = true;
-            Check(Igual(GuiaDaTrilha.Destino(aberta), PlantaDaTrilha.FeixeDaPortaDoAnexo),
-                "porta aberta: feixe diante da porta do anexo");
+            cadeira.TipoDoItem = TipoDeItem.Cadeira;
+            Check(Frase(cadeira, "Pegar a cadeira"), "cadeira a pegar: 'Pegar a cadeira'");
+            cadeira.DestinoDoItemNaMao = PlantaDaTrilha.DestinoDasCadeiras[0];
+            Check(Igual(Ponto(cadeira), PlantaDaTrilha.DestinoDasCadeiras[0]) && Frase(cadeira, "Levar a cadeira à mesa"),
+                "cadeira na mão: marcador no lugar dela, 'Levar a cadeira à mesa'");
+            var notebook = Estado(Concluido, EtapaExpediente.Organizacao);
+            notebook.ProximoItem = PlantaDaTrilha.InicioDosNotebooks[0];
+            notebook.TipoDoItem = TipoDeItem.Notebook;
+            Check(Frase(notebook, "Pegar o notebook"), "notebook a pegar: 'Pegar o notebook'");
+            notebook.DestinoDoItemNaMao = PlantaDaTrilha.DestinoDosNotebooks[0];
+            Check(Frase(notebook, "Levar o notebook à mesa"), "notebook na mão: 'Levar o notebook à mesa'");
+            Check(Igual(Ponto(Estado(Concluido, EtapaExpediente.Organizacao)), PlantaDaTrilha.AlvoDaPortaDaDescompressao),
+                "organização sem item pendente: marcador na porta da descompressão");
+            var fim = Estado(Concluido, EtapaExpediente.Descompressao);
+            Check(Igual(Ponto(fim), PlantaDaTrilha.AlvoDaPortaDaDescompressao) && Frase(fim, "Entrar na descompressão"),
+                "fim do expediente: marcador na porta da descompressão, 'Entrar na descompressão'");
+            fim.DescompressaoLiberada = true;
+            Check(Igual(Ponto(fim), PlantaDaTrilha.AlvoDaPortaDaDescompressao), "descompressão liberada: o alvo continua na porta");
 
-            var destinos = new[]
+            foreach (var d in new[] { PlantaDaTrilha.AlvoDoGerente, PlantaDaTrilha.AlvoDaPortaDaSala2, PlantaDaTrilha.AlvoDoMural,
+                         PlantaDaTrilha.AlvoDaPortaDaDescompressao, PlantaDaTrilha.CopoDeCafe, PlantaDaTrilha.Pires })
+                Check(PlantaDaTrilha.Predio.Contains(d), $"alvo em {d} fica dentro do prédio");
+
+            var paradas = new[]
             {
-                PlantaDaTrilha.FeixeDoGerente, PlantaDaTrilha.FeixeDaPortaDaSala2, PlantaDaTrilha.FeixeDoMural, PlantaDaTrilha.FeixeDaBancada,
-                PlantaDaTrilha.FeixeDoPires, PlantaDaTrilha.FeixeDaPortaDosFundos, PlantaDaTrilha.FeixeDaPortaDoAnexo
+                PlantaDaTrilha.ParadaDoGerente, PlantaDaTrilha.ParadaDaPortaDaSala2, PlantaDaTrilha.ParadaDoMural, PlantaDaTrilha.ParadaDaBancada,
+                PlantaDaTrilha.ParadaDoPires, PlantaDaTrilha.ParadaDaPortaDosFundos, PlantaDaTrilha.ParadaDaPortaDoAnexo
             };
-            foreach (var d in destinos)
-                Check(d.y == 0f && PlantaDaTrilha.Predio.Contains(d + Vector3.up), $"feixe em {d} fica no chão e dentro do prédio");
+            foreach (var d in paradas)
+                Check(d.y == 0f && PlantaDaTrilha.Predio.Contains(d + Vector3.up), $"parada em {d} fica no chão e dentro do prédio");
 
             texto.AppendLine().AppendLine("== Seta");
             var cabeca = Vector3.zero;
             var frente = Vector3.forward;
             Check(!GuiaDaTrilha.SetaVisivel(cabeca, frente, Quaternion.Euler(0f, 49f, 0f) * Vector3.forward * 5f), "a 49° do centro, a seta fica escondida");
             Check(GuiaDaTrilha.SetaVisivel(cabeca, frente, Quaternion.Euler(0f, 51f, 0f) * Vector3.forward * 5f), "a 51° do centro, a seta aparece");
-            Check(GuiaDaTrilha.SetaVisivel(cabeca, frente, Vector3.back * 5f), "com o feixe atrás, a seta aparece");
+            Check(GuiaDaTrilha.SetaVisivel(cabeca, frente, Vector3.back * 5f), "com o marcador atrás, a seta aparece");
             Check(!GuiaDaTrilha.SetaVisivel(cabeca, frente + Vector3.down * 3f, Vector3.forward * 5f + Vector3.up * 2f),
-                "só o plano do chão conta: olhar para baixo não esconde o feixe da frente");
+                "só o plano do chão conta: olhar para baixo não esconde o marcador da frente");
             Check(GuiaDaTrilha.AnguloHorizontal(cabeca, frente, Vector3.right * 5f) > 0f, "ângulo positivo é à direita");
-            Check(GuiaDaTrilha.SetaDoHud(cabeca, frente, Vector3.right * 5f).EndsWith("→"), "HUD do PC: luz à direita");
-            Check(GuiaDaTrilha.SetaDoHud(cabeca, frente, Vector3.left * 5f).StartsWith("←"), "HUD do PC: luz à esquerda");
-            Check(GuiaDaTrilha.SetaDoHud(cabeca, frente, Vector3.back * 5f).StartsWith("↓"), "HUD do PC: luz atrás");
-            Check(GuiaDaTrilha.SetaDoHud(cabeca, frente, Vector3.forward * 5f) == "", "HUD do PC: luz na frente, sem seta");
+            Check(GuiaDaTrilha.SetaDoHud(cabeca, frente, Vector3.right * 5f).EndsWith("→"), "HUD do PC: marcador à direita");
+            Check(GuiaDaTrilha.SetaDoHud(cabeca, frente, Vector3.left * 5f).StartsWith("←"), "HUD do PC: marcador à esquerda");
+            Check(GuiaDaTrilha.SetaDoHud(cabeca, frente, Vector3.back * 5f).StartsWith("↓"), "HUD do PC: marcador atrás");
+            Check(GuiaDaTrilha.SetaDoHud(cabeca, frente, Vector3.forward * 5f) == "", "HUD do PC: marcador na frente, sem seta");
 
             texto.AppendLine().AppendLine("== Planta");
             Check(PlantaDaTrilha.Sala2.Contains(PlantaDaTrilha.MesaDoEscritorio) && PlantaDaTrilha.Sala2.Contains(PlantaDaTrilha.Pires),
@@ -104,8 +126,8 @@ namespace SebraeLab.Editor
             foreach (var p in PlantaDaTrilha.DestinoDasCadeiras) Check(PlantaDaTrilha.SalaDeAula.Contains(p), $"destino de cadeira na sala de aula ({p})");
             foreach (var p in PlantaDaTrilha.DestinoDosNotebooks) Check(PlantaDaTrilha.SalaDeAula.Contains(p), $"destino de notebook na sala de aula ({p})");
             Check(PlantaDaTrilha.Fundos.Contains(PlantaDaTrilha.ChegadaDosFundos + Vector3.up)
-                  && PlantaDaTrilha.Fundos.Contains(PlantaDaTrilha.FeixeDaPortaDoAnexo + Vector3.up),
-                "chegada e feixe da porta do anexo nos fundos");
+                  && PlantaDaTrilha.Fundos.Contains(PlantaDaTrilha.ParadaDaPortaDoAnexo + Vector3.up),
+                "chegada e parada da porta do anexo nos fundos");
             Check(PlantaDaTrilha.Anexo.Contains(PlantaDaTrilha.ChegadaNoAnexo + Vector3.up), "chegada dentro do anexo");
             Check(Igual(PlantaDaTrilha.NaDescompressao(new Vector3(48f, 0f, 0f)), new Vector3(11.35f, 0f, -7.5f)),
                 "anexo deslocado para o leste dos fundos");
@@ -124,10 +146,10 @@ namespace SebraeLab.Editor
             Check(PlantaDaTrilha.GuinadaDaPlacaDaPortaDoAnexo == 90f && PlantaDaTrilha.GuinadaDaPlacaDeVolta == 270f,
                 "placas das portas: 90° nos fundos (lida olhando para leste) e 270° no anexo (olhando para oeste)");
             var noAnexo = Estado(Concluido, EtapaExpediente.Descompressao);
-            noAnexo.PortaDosFundosAberta = true;
+            noAnexo.DescompressaoLiberada = true;
             noAnexo.NoAnexo = true;
-            Check(Igual(GuiaDaTrilha.Destino(noAnexo), PlantaDaTrilha.FeixeDaPortaDoAnexo),
-                "no anexo, o destino continua sendo a porta (quem apaga feixe e seta é o InternshipDay)");
+            Check(Igual(GuiaDaTrilha.Alvo(noAnexo).Ponto, PlantaDaTrilha.AlvoDaPortaDaDescompressao),
+                "no anexo, o alvo continua sendo a porta (quem apaga marcador e seta é o InternshipDay)");
 
             texto.AppendLine().AppendLine("== Textos");
             var caminhoAntigo = new[] { @"\bpraça\b", @"\bgaleria\b", @"\bala\b", @"marcas azuis", @"marcações azuis", @"\bcoworking\b" };
@@ -141,6 +163,18 @@ namespace SebraeLab.Editor
                 var literais = Regex.Matches(File.ReadAllText(arquivo), "\"((?:[^\"\\\\]|\\\\.)*)\"").Cast<Match>().Select(m => m.Groups[1].Value);
                 var achados = literais.Where(l => caminhoAntigo.Any(p => Regex.IsMatch(l, p, RegexOptions.IgnoreCase))).ToList();
                 Check(achados.Count == 0, $"{Path.GetFileName(arquivo)}: nenhum texto fala do caminho antigo ({string.Join(" | ", achados.Take(3))})");
+            }
+            var textoVelho = new[] { @"luz dourada", @"\ba luz\b", @"siga a luz", @"maçaneta amarela", @"mesmo número", @"mire na marca" };
+            foreach (var arquivo in new[]
+            {
+                "Assets/SebraeLab/Scripts/Missions/InternshipDay.cs",
+                "Assets/SebraeLab/Scripts/Missions/ManagerMission.cs",
+                "Assets/SebraeLab/Scripts/Missions/GuiaDaTrilha.cs",
+            })
+            {
+                var literais = Regex.Matches(File.ReadAllText(arquivo), "\"((?:[^\"\\\\]|\\\\.)*)\"").Cast<Match>().Select(m => m.Groups[1].Value);
+                var achados = literais.Where(l => textoVelho.Any(p => Regex.IsMatch(l, p, RegexOptions.IgnoreCase))).ToList();
+                Check(achados.Count == 0, $"{Path.GetFileName(arquivo)}: nenhum texto fala de luz, maçaneta amarela ou marca ({string.Join(" | ", achados.Take(3))})");
             }
 
             texto.AppendLine().AppendLine(falhas == 0 ? "RESULTADO: OK" : $"RESULTADO: FALHA ({falhas})");

@@ -63,7 +63,7 @@ namespace SebraeLab.Editor
         /// <summary>Põe uma placa ou caixa no lugar e a vira para ser lida por quem está no feixe do gerente.</summary>
         static void DeFrenteParaOFeixe(Transform placa, Vector3 posicao)
         {
-            var leitura = posicao - PlantaDaTrilha.FeixeDoGerente;
+            var leitura = posicao - PlantaDaTrilha.ParadaDoGerente;
             leitura.y = 0f;
             placa.rotation = Quaternion.LookRotation(leitura);
             // Numa RectTransform fora de Canvas, a cena grava x e y em anchoredPosition: mexer só em position não fica salvo.

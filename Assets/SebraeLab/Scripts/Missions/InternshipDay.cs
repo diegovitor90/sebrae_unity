@@ -73,7 +73,7 @@ namespace SebraeLab.Missions
                 // No anexo a trilha acabou: o feixe e a seta se apagam e voltam ao sair.
                 if(feixe.gameObject.activeSelf==estado.NoAnexo) feixe.gameObject.SetActive(!estado.NoAnexo);
                 if(seta && seta.enabled==estado.NoAnexo){ seta.enabled=!estado.NoAnexo; if(estado.NoAnexo) seta.Seta.gameObject.SetActive(false); }
-                feixe.Mover(GuiaDaTrilha.Destino(estado));
+                feixe.Mover(GuiaDaTrilha.Alvo(estado).Ponto);
             });
         }
         /// <summary>Sala 2 na Sala A do prédio: porta com maçaneta no vão do corredor e o conteúdo do escritório antigo.</summary>
@@ -391,7 +391,7 @@ namespace SebraeLab.Missions
         public EstadoDaTrilha Estado()
         {
             var cabeca=mission.playerHead.position;
-            var e=new EstadoDaTrilha{Gerente=mission.State,Etapa=etapas.Atual,CafeNaMao=coffeeCollected,PortaDosFundosAberta=portaDosFundosAberta,
+            var e=new EstadoDaTrilha{Gerente=mission.State,Etapa=etapas.Atual,CafeNaMao=coffeeCollected,DescompressaoLiberada=portaDosFundosAberta,TipoDoItem=(TipoDeItem)Mathf.Min(placed/2,2),
                 NoAnexo=PlantaDaTrilha.Anexo.Contains(new Vector3(cabeca.x,PlantaDaTrilha.Anexo.center.y,cabeca.z))};
             if(etapas.Em(EtapaExpediente.Organizacao) && placed<ItemCount)
             {

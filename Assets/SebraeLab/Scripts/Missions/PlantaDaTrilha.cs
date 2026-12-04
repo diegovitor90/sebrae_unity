@@ -146,14 +146,20 @@ namespace SebraeLab.Missions
         public static readonly Vector3 PlacaDeVoltaNoAnexo = NaDescompressao(new Vector3(41.12f, 2.45f, -5f));
         public const float GuinadaDaPlacaDeVolta = 270f; // lida por quem olha para oeste
 
-        // ---------------------------------------------------------------- Feixe (no chão, onde a pessoa para)
-        public static readonly Vector3 FeixeDoGerente = new Vector3(5.497f, 0f, 6.612f); // diante da mesa, no eixo do gerente, a 1,8 m dele: dentro dos 2,2 m de conversationDistance
-        public static readonly Vector3 FeixeDaPortaDaSala2 = new Vector3(1.4f, 0f, -4f);
-        public static readonly Vector3 FeixeDoMural = new Vector3(2.6f, 0f, -2.03f);
-        public static readonly Vector3 FeixeDaBancada = new Vector3(-2.96f, 0f, -1.9f);
-        public static readonly Vector3 FeixeDoPires = new Vector3(-2.2f, 0f, -4.75f);
-        public static readonly Vector3 FeixeDaPortaDosFundos = new Vector3(1.79f, 0f, -8.3f);
-        public static readonly Vector3 FeixeDaPortaDoAnexo = new Vector3(2.9f, 0f, -12.5f);
+        // ---------------------------------------------------------------- Paradas (no chão, onde a pessoa para) e alvos do marcador
+        public static readonly Vector3 ParadaDoGerente = new Vector3(5.497f, 0f, 6.612f); // diante da mesa, no eixo do gerente, a 1,8 m dele: dentro dos 4 m de conversationDistance
+        public static readonly Vector3 ParadaDaPortaDaSala2 = new Vector3(1.4f, 0f, -4f);
+        public static readonly Vector3 ParadaDoMural = new Vector3(2.6f, 0f, -2.03f);
+        public static readonly Vector3 ParadaDaBancada = new Vector3(-2.96f, 0f, -1.9f);
+        public static readonly Vector3 ParadaDoPires = new Vector3(-2.2f, 0f, -4.75f);
+        public static readonly Vector3 ParadaDaPortaDosFundos = new Vector3(1.79f, 0f, -8.3f);
+        public static readonly Vector3 ParadaDaPortaDoAnexo = new Vector3(2.9f, 0f, -12.5f);
+
+        // ---------------------------------------------------------------- Alvos do marcador (o marcador flutua 40 cm acima do y de cada um)
+        public static readonly Vector3 AlvoDoGerente = new Vector3(6.533f, 2.2f, 5.154f);
+        public static readonly Vector3 AlvoDaPortaDaSala2 = new Vector3(.575f, 2.1f, -3.95f);
+        public static readonly Vector3 AlvoDoMural = new Vector3(3.72f, 1.15f, -2.03f);
+        public static readonly Vector3 AlvoDaPortaDaDescompressao = new Vector3(3.9f, 2.15f, -12.5f);
 
         /// <summary>
         /// Onde a pessoa fica para pegar ou entregar algo em <paramref name="ponto"/>. Na sala de aula, é o corredor

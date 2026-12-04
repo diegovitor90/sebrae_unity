@@ -145,7 +145,7 @@ namespace SebraeLab.Editor
                 caixa.GetComponent<RectTransform>().GetWorldCorners(cantos);
                 float folgaAngular = cantos.Min(c => Mathf.Abs(GuiaDaTrilha.AnguloHorizontal(olho, olhar, c) - aGerente));
                 r.Check(folgaAngular > 8f, $"a caixa não cobre o gerente para quem nasce (borda a {folgaAngular:0}° dele)");
-                var paraACaixa = Chao(caixa.position - PlantaDaTrilha.FeixeDoGerente).normalized;
+                var paraACaixa = Chao(caixa.position - PlantaDaTrilha.ParadaDoGerente).normalized;
                 r.Check(Vector3.Dot(Chao(caixa.forward).normalized, paraACaixa) > .98f, "a caixa fica de frente para quem está no feixe do gerente");
                 var rt = caixa.GetComponent<RectTransform>();
                 var meio = Vector3.Scale(rt.rect.size, caixa.lossyScale) / 2f;
@@ -155,7 +155,7 @@ namespace SebraeLab.Editor
             }
             var placaDoNome = AcharObjeto("Identificacao do gerente");
             r.Check(placaDoNome && Distancia2D(placaDoNome.position, mission.manager.position) < .03f
-                && Vector3.Dot(Chao(placaDoNome.forward).normalized, Chao(placaDoNome.position - PlantaDaTrilha.FeixeDoGerente).normalized) > .98f,
+                && Vector3.Dot(Chao(placaDoNome.forward).normalized, Chao(placaDoNome.position - PlantaDaTrilha.ParadaDoGerente).normalized) > .98f,
                 "a placa com o nome fica sobre o gerente, de frente para quem está no feixe");
 
             bool bateu = Physics.Raycast(olho, Vector3.right, out var hit, 10f, ~0, QueryTriggerInteraction.Ignore);
@@ -203,12 +203,12 @@ namespace SebraeLab.Editor
             r.Check(outros.Count == 0, outros.Count == 0 ? "a mesa não invade outro móvel" : "a mesa invade: " + string.Join(", ", outros));
             var cabecaDoJogador = mission.playerHead;
             var cabecaAntes = cabecaDoJogador.position;
-            cabecaDoJogador.position = PlantaDaTrilha.FeixeDoGerente + Vector3.up * 1.62f;
+            cabecaDoJogador.position = PlantaDaTrilha.ParadaDoGerente + Vector3.up * 1.62f;
             bool podeConversar = mission.CanConverse();
             cabecaDoJogador.position = cabecaAntes;
             r.Check(podeConversar, "parado no feixe, diante da mesa, dá para conversar com o gerente (distância e linha de visão)");
-            r.Check(Caminho(mission, PlantaDaTrilha.Nascimento, PlantaDaTrilha.FeixeDoGerente, out var ateOGerente), $"do nascimento ao feixe do gerente ({ateOGerente:0.#} m)");
-            r.Check(Caminho(mission, PlantaDaTrilha.FeixeDoGerente, PlantaDaTrilha.FeixeDaPortaDaSala2, out var dali), $"do gerente à porta da Sala 2, contornando a mesa ({dali:0.#} m)");
+            r.Check(Caminho(mission, PlantaDaTrilha.Nascimento, PlantaDaTrilha.ParadaDoGerente, out var ateOGerente), $"do nascimento ao feixe do gerente ({ateOGerente:0.#} m)");
+            r.Check(Caminho(mission, PlantaDaTrilha.ParadaDoGerente, PlantaDaTrilha.ParadaDaPortaDaSala2, out var dali), $"do gerente à porta da Sala 2, contornando a mesa ({dali:0.#} m)");
         }
 
         static bool DaFachada(Collider c) => c && c.transform.parent && c.transform.parent.name == PlantaDaTrilha.NomeDaFachada;
@@ -221,8 +221,8 @@ namespace SebraeLab.Editor
             r.Check(porta, "a porta da Sala 2 existe");
             if (!porta) yield break;
             r.Check(Distancia2D(porta.transform.position, PlantaDaTrilha.Dobradica) < .05f, $"dobradiça no vão da Sala A {Fmt(porta.transform.position)}");
-            var fora = PlantaDaTrilha.FeixeDaPortaDaSala2;
-            var dentro = PlantaDaTrilha.FeixeDoPires;
+            var fora = PlantaDaTrilha.ParadaDaPortaDaSala2;
+            var dentro = PlantaDaTrilha.ParadaDoPires;
             r.Check(!Caminho(mission, fora, dentro, out _), "com a porta fechada, não se entra na Sala 2");
             porta.Toggle();
             yield return new WaitForSeconds(1f);
@@ -315,9 +315,9 @@ namespace SebraeLab.Editor
             if (porta && !porta.IsOpen) { porta.Toggle(); yield return new WaitForSeconds(1f); }
             var paradas = new List<(string nome, Vector3 ponto)>
             {
-                ("nascimento", PlantaDaTrilha.Nascimento), ("gerente", PlantaDaTrilha.FeixeDoGerente),
-                ("porta da Sala 2", PlantaDaTrilha.FeixeDaPortaDaSala2), ("dentro da Sala 2", PlantaDaTrilha.FeixeDoPires),
-                ("mural", PlantaDaTrilha.FeixeDoMural), ("bancada", PlantaDaTrilha.FeixeDaBancada), ("pires", PlantaDaTrilha.FeixeDoPires),
+                ("nascimento", PlantaDaTrilha.Nascimento), ("gerente", PlantaDaTrilha.ParadaDoGerente),
+                ("porta da Sala 2", PlantaDaTrilha.ParadaDaPortaDaSala2), ("dentro da Sala 2", PlantaDaTrilha.ParadaDoPires),
+                ("mural", PlantaDaTrilha.ParadaDoMural), ("bancada", PlantaDaTrilha.ParadaDaBancada), ("pires", PlantaDaTrilha.ParadaDoPires),
             };
             for (int i = 0; i < 2; i++)
             {
@@ -334,8 +334,8 @@ namespace SebraeLab.Editor
                 paradas.Add(($"notebook {i + 1}", PlantaDaTrilha.ChaoDiante(PlantaDaTrilha.InicioDosNotebooks[i])));
                 paradas.Add(($"mesa {i + 1}", PlantaDaTrilha.ChaoDiante(PlantaDaTrilha.DestinoDosNotebooks[i])));
             }
-            paradas.Add(("porta dos fundos", PlantaDaTrilha.FeixeDaPortaDosFundos));
-            paradas.Add(("porta do anexo", PlantaDaTrilha.FeixeDaPortaDoAnexo));
+            paradas.Add(("porta dos fundos", PlantaDaTrilha.ParadaDaPortaDosFundos));
+            paradas.Add(("porta do anexo", PlantaDaTrilha.ParadaDaPortaDoAnexo));
             mission.day.LiberarDescompressao();
             yield return new WaitForSeconds(PlantaDaTrilha.TempoDaPortaDeVidro + .3f);
             float total = 0f;
@@ -379,8 +379,8 @@ namespace SebraeLab.Editor
             r.Check(feixes.Length == 1, $"um feixe só na cena ({feixes.Length})");
             if (feixes.Length != 1) yield break;
             var feixe = feixes[0];
-            r.Check(Vector3.Distance(feixe.transform.position, GuiaDaTrilha.Destino(mission.day.Estado())) < .01f, "o feixe está onde a guia manda");
-            r.Check(mission.State != ManagerMissionState.FindManager || Vector3.Distance(feixe.transform.position, PlantaDaTrilha.FeixeDoGerente) < .01f,
+            r.Check(Vector3.Distance(feixe.transform.position, GuiaDaTrilha.Alvo(mission.day.Estado()).Ponto) < .01f, "o feixe está onde a guia manda");
+            r.Check(mission.State != ManagerMissionState.FindManager || Vector3.Distance(feixe.transform.position, PlantaDaTrilha.AlvoDoGerente) < .01f,
                 "no começo, o feixe está diante do gerente");
             var pintor = feixe.GetComponent<MeshRenderer>();
             r.Check(pintor && pintor.sharedMaterial && pintor.sharedMaterial.shader.name == "SebraeLab/Feixe", "material com o shader SebraeLab/Feixe");
@@ -409,7 +409,7 @@ namespace SebraeLab.Editor
             var seta = Object.FindObjectsByType<SetaDoPulso>(FindObjectsInactive.Include, FindObjectsSortMode.None).FirstOrDefault();
             r.Check(seta && seta.name == "Left Controller", "a seta fica no controle esquerdo");
             if (!seta) yield break;
-            var alvo = PlantaDaTrilha.FeixeDoGerente;
+            var alvo = PlantaDaTrilha.ParadaDoGerente;
             var olho = PlantaDaTrilha.Nascimento + Vector3.up * 1.6f;
             seta.Atualizar(olho, alvo - olho, alvo);
             r.Check(!seta.Seta.gameObject.activeSelf, "olhando para o feixe, a seta some");
@@ -774,8 +774,8 @@ namespace SebraeLab.Editor
             var cabeca = mission.playerHead;
             var cabecaAntes = cabeca.position;
             var gerente = Chao(mission.manager.position);
-            var perto = PlantaDaTrilha.FeixeDoGerente + Vector3.up * 1.62f;
-            var longe = gerente + (Chao(PlantaDaTrilha.FeixeDoGerente) - gerente).normalized * 6f + Vector3.up * 1.62f;
+            var perto = PlantaDaTrilha.ParadaDoGerente + Vector3.up * 1.62f;
+            var longe = gerente + (Chao(PlantaDaTrilha.ParadaDoGerente) - gerente).normalized * 6f + Vector3.up * 1.62f;
             r.Check(mission.State == ManagerMissionState.FindManager, $"a seção começa com o gerente à espera ({mission.State})");
 
             // 1. Sem aproximar, a conversa não começa.
@@ -785,7 +785,7 @@ namespace SebraeLab.Editor
             r.Check(mission.State == ManagerMissionState.FindManager, "a 6 m do gerente, interagir não começa a conversa");
 
             // 3. Sem o gerente, o feixe não pula etapas.
-            r.Check(Vector3.Distance(GuiaDaTrilha.Destino(day.Estado()), PlantaDaTrilha.FeixeDoGerente) < .01f, "sem falar com o gerente, o feixe fica diante dele");
+            r.Check(Vector3.Distance(GuiaDaTrilha.Alvo(day.Estado()).Ponto, PlantaDaTrilha.AlvoDoGerente) < .01f, "sem falar com o gerente, o feixe fica diante dele");
 
             // 4. Atividades fora de ordem, com o gerente à espera.
             var etapaAntes = day.Estado().Etapa;
@@ -851,7 +851,7 @@ namespace SebraeLab.Editor
             yield return null;
             r.Check(!day.Reading && day.Estado().Etapa == etapaAntes, $"Ler o mural antes da hora não abre o painel nem avança (etapa {day.Estado().Etapa})");
             r.Check(day.PortaDosFundosAberta == portaAntes && !day.PortaDosFundosAberta, "nenhuma ação fora de ordem abre a porta dos fundos");
-            r.Check(Vector3.Distance(GuiaDaTrilha.Destino(day.Estado()), PlantaDaTrilha.FeixeDoGerente) < .01f, "depois das tentativas, o feixe continua diante do gerente");
+            r.Check(Vector3.Distance(GuiaDaTrilha.Alvo(day.Estado()).Ponto, PlantaDaTrilha.AlvoDoGerente) < .01f, "depois das tentativas, o feixe continua diante do gerente");
 
             // 2. Sem estar perto, o diálogo não avança.
             cabeca.position = perto;
