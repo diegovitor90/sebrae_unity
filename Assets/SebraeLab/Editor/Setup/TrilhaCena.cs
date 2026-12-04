@@ -12,7 +12,7 @@ namespace SebraeLab.Editor
     /// <summary>
     /// Ajusta a cena da missão para a trilha dentro do prédio: leva o gerente e a caixa de conversa para a frente de quem
     /// nasce, fecha a fachada com uma parede transparente medida a partir da malha do vidro e retira a divisória da Sala 2, leva a geladeira ao nicho da copa,
-    /// monta o cubículo novo e desliga a porta de vidro dos fundos. Pode ser rodado de novo: refaz a parede e regrava as posições.
+    /// monta o cubículo novo, desliga a porta de vidro dos fundos e dá fundo claro, borda azul e letra escura às caixas de texto do gerente. Pode ser rodado de novo: refaz a parede e regrava as posições.
     /// </summary>
     public static class TrilhaCena
     {
@@ -31,6 +31,7 @@ namespace SebraeLab.Editor
             Achar("Ponto do gerente").position = PlantaDaTrilha.Gerente + Vector3.up * .008f;
             DeFrenteParaQuemChega(Achar("Identificacao do gerente"), PlantaDaTrilha.IdentificacaoDoGerente);
             DeFrenteParaQuemChega(Achar("Conversa com o gerente"), PlantaDaTrilha.CaixaDeConversa);
+            EstilizarCaixas(missao);
             Achar("Jogador VR - Recepcao").SetPositionAndRotation(PlantaDaTrilha.Nascimento, Quaternion.Euler(0f, PlantaDaTrilha.GuinadaDoNascimento, 0f));
             PosicionarMesaDoGerente();
             MontarFachada();
@@ -133,6 +134,86 @@ namespace SebraeLab.Editor
             var local = placa.parent ? placa.parent.InverseTransformPoint(posicao) : posicao;
             if (placa is RectTransform retangulo) retangulo.anchoredPosition3D = local;
             else placa.localPosition = local;
+        }
+
+        /// <summary>
+        /// Fundo claro com borda azul, texto escuro e letra maior na caixa de conversa, na placa do gerente e no painel de missão
+        /// concluída. Pode ser rodado de novo: reaproveita o objeto "Fundo". Não roda de novo o ManagerMissionSetup.
+        /// </summary>
+        static void EstilizarCaixas(ManagerMission missao)
+        {
+            ComBordaAzul((RectTransform)Achar("Conversa com o gerente"));
+            Estilo(missao.objectiveText, PlantaDaTrilha.LetraDoTitulo, PlantaDaTrilha.AzulDaMarca);
+            Estilo(missao.dialogueText, PlantaDaTrilha.LetraDaFala, PlantaDaTrilha.TextoDaCaixa);
+            Estilo(missao.proximityText, PlantaDaTrilha.LetraDoAviso, PlantaDaTrilha.AvisoDaCaixa);
+            EstilizarBotao(missao.conversationButton);
+            // A fala mais longa precisa caber no campo de texto; se não couber, o aviso pede para aumentar o campo e a caixa.
+            var campo = missao.dialogueText.rectTransform;
+            var gerador = new TextGenerator();
+            var ajustes = missao.dialogueText.GetGenerationSettings(new Vector2(campo.rect.width, 0f));
+            float maior = 0f;
+            foreach (var fala in missao.dialogue) maior = Mathf.Max(maior, gerador.GetPreferredHeight(fala, ajustes) / missao.dialogueText.pixelsPerUnit);
+            if (maior > campo.rect.height) Debug.LogWarning($"Fala de {maior:0} px não cabe no campo de {campo.rect.height:0} px: aumentar o campo e a caixa e conferir o ângulo de cobertura da Abertura.");
+
+            var identificacao = (RectTransform)Achar("Identificacao do gerente");
+            ComBordaAzul(identificacao);
+            Estilo(identificacao.GetComponentInChildren<UnityEngine.UI.Text>(true), PlantaDaTrilha.LetraDaPlaca, PlantaDaTrilha.TextoDaCaixa);
+
+            if (!missao.completionPanel) return;
+            var concluida = (RectTransform)missao.completionPanel.transform;
+            ComBordaAzul(concluida);
+            foreach (var texto in concluida.GetComponentsInChildren<UnityEngine.UI.Text>(true))
+            {
+                var botao = texto.GetComponentInParent<UnityEngine.UI.Button>(true);
+                if (botao) continue; // a letra do botão é tratada com o botão
+                // O título (primeiro texto) leva o azul da marca, como o título da conversa; a mensagem, o azul-marinho.
+                Estilo(texto, texto.fontSize, texto.name == "Titulo" ? PlantaDaTrilha.AzulDaMarca : PlantaDaTrilha.TextoDaCaixa);
+            }
+            foreach (var botao in concluida.GetComponentsInChildren<UnityEngine.UI.Button>(true)) EstilizarBotao(botao);
+        }
+
+        static void Estilo(UnityEngine.UI.Text texto, int tamanho, Color cor)
+        {
+            if (!texto) return;
+            texto.fontSize = tamanho;
+            texto.color = cor;
+        }
+
+        /// <summary>Botão azul da marca, mais claro em foco ou apertado, com letra branca.</summary>
+        static void EstilizarBotao(UnityEngine.UI.Button botao)
+        {
+            if (!botao) return;
+            if (botao.targetGraphic is UnityEngine.UI.Image imagem) imagem.color = PlantaDaTrilha.AzulDaMarca;
+            // Em jogo quem pinta o botão é o MissionButton (a transição do Button fica em Nenhuma), então o estilo vai nele.
+            var pintor = botao.GetComponent<MissionButton>();
+            if (!pintor) pintor = botao.gameObject.AddComponent<MissionButton>();
+            pintor.corNormal = PlantaDaTrilha.AzulDaMarca;
+            pintor.corHover = PlantaDaTrilha.AzulDeDestaque;
+            pintor.corPressionado = PlantaDaTrilha.AzulDeDestaque;
+            pintor.textoNormal = Color.white;
+            pintor.textoPressionado = Color.white;
+            EditorUtility.SetDirty(pintor);
+            Estilo(botao.GetComponentInChildren<UnityEngine.UI.Text>(true), PlantaDaTrilha.LetraDoBotao, Color.white);
+        }
+
+        /// <summary>O painel vira a borda azul; um filho "Fundo" claro, recuado 12 px, fica atrás de tudo.</summary>
+        static void ComBordaAzul(RectTransform painel)
+        {
+            var borda = painel.GetComponent<UnityEngine.UI.Image>();
+            if (!borda) borda = painel.gameObject.AddComponent<UnityEngine.UI.Image>();
+            borda.sprite = null;
+            borda.color = PlantaDaTrilha.AzulDaMarca;
+            var existente = painel.Find(PlantaDaTrilha.NomeDoFundoDaCaixa);
+            var fundo = existente ? (RectTransform)existente
+                : new GameObject(PlantaDaTrilha.NomeDoFundoDaCaixa, typeof(RectTransform), typeof(CanvasRenderer), typeof(UnityEngine.UI.Image)).GetComponent<RectTransform>();
+            fundo.SetParent(painel, false);
+            fundo.anchorMin = Vector2.zero; fundo.anchorMax = Vector2.one;
+            fundo.offsetMin = new Vector2(PlantaDaTrilha.BordaDaCaixa, PlantaDaTrilha.BordaDaCaixa);
+            fundo.offsetMax = new Vector2(-PlantaDaTrilha.BordaDaCaixa, -PlantaDaTrilha.BordaDaCaixa);
+            var imagem = fundo.GetComponent<UnityEngine.UI.Image>();
+            imagem.color = PlantaDaTrilha.FundoDaCaixa;
+            imagem.raycastTarget = false;
+            fundo.SetAsFirstSibling();
         }
 
         static Transform Achar(string nome)

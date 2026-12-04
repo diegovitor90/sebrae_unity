@@ -127,7 +127,7 @@ namespace SebraeLab.Editor
             mission.manager = npc.transform; npc.AddComponent<XRSimpleInteractable>(); npc.AddComponent<ManagerNpcInteraction>().mission = mission;
             Part(quest.transform, "Ponto do gerente", PrimitiveType.Cylinder, NpcPosition + Vector3.up * .008f, new Vector3(.9f, .008f, .9f), marker);
             var name = Panel(quest.transform, "Identificacao do gerente", NpcPosition + Vector3.up * 2.12f, new Vector2(900, 150), -90);
-            Text(name.transform, "Nome", "GESTOR DO ESPAÇO", Vector2.zero, new Vector2(870, 130), 40, Color.white);
+            Text(name.transform, "Nome", "GERENTE DO ESPAÇO", Vector2.zero, new Vector2(870, 130), 40, Color.white);
             var panel = Panel(quest.transform, "Conversa com o gerente", PlantaDaTrilha.CaixaDeConversa, new Vector2(1200, 680), -90);
             mission.objectiveText = Text(panel.transform, "Objetivo", "MISSÃO 01", new Vector2(0, 235), new Vector2(1120, 100), 33, new Color(.3f, .85f, 1));
             mission.dialogueText = Text(panel.transform, "Dialogo", "Encontre o gestor e converse com ele para receber sua primeira missão.", new Vector2(0, 25), new Vector2(1060, 280), 34, Color.white);

@@ -30,6 +30,15 @@ namespace SebraeLab.Missions
         public static readonly Vector3 IdentificacaoDoGerente = new Vector3(6.533f, 2.12f, 5.154f);
         /// <summary>Sobre a ponta sudoeste da mesa, à direita do gerente para quem olha, entre ele e o armário.</summary>
         public static readonly Vector3 CaixaDeConversa = new Vector3(5.29f, 1.48f, 4.97f);
+        // Estilo da caixa de conversa, da placa do gerente e do painel de missão concluída: fundo claro, borda azul, texto escuro.
+        public static readonly Color AzulDaMarca = new Color32(0x00, 0x5E, 0xB8, 255);      // #005EB8: borda, título e botão
+        public static readonly Color AzulDeDestaque = new Color32(0x2F, 0x86, 0xD6, 255);   // #2F86D6: botão em foco ou apertado
+        public static readonly Color FundoDaCaixa = new Color32(0xF4, 0xF6, 0xFA, 255);      // #F4F6FA
+        public static readonly Color TextoDaCaixa = new Color32(0x0A, 0x21, 0x38, 255);      // #0A2138: fala, placa e mensagem
+        public static readonly Color AvisoDaCaixa = new Color32(0x3A, 0x4A, 0x5C, 255);      // #3A4A5C: aviso de proximidade
+        public const int BordaDaCaixa = 12;
+        public const int LetraDoTitulo = 40, LetraDaFala = 46, LetraDoAviso = 30, LetraDoBotao = 36, LetraDaPlaca = 40;
+        public const string NomeDoFundoDaCaixa = "Fundo";
         /// <summary>Prédio com a calçada, para a verificação de vestígios.</summary>
         public static readonly Bounds Predio = new Bounds(new Vector3(.15f, 1.5f, 0f), new Vector3(16.4f, 4f, 34.4f));
         public const string NomeDaFachada = "Parede transparente • fachada";

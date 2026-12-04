@@ -37,7 +37,7 @@ namespace SebraeLab.Editor
         }
 
         /// <summary>Seções, na ordem em que rodam. Cada tarefa do plano acrescenta as suas.</summary>
-        static readonly Func<ManagerMission, Relatorio, IEnumerator>[] Passos = { Abertura, Interacao, Sala2, Predio, MuralECafe, Organizacao, Vestigios, Guia, Seta, ForaDeOrdem,
+        static readonly Func<ManagerMission, Relatorio, IEnumerator>[] Passos = { Abertura, CaixaDeConversa, Interacao, Sala2, Predio, MuralECafe, Organizacao, Vestigios, Guia, Seta, ForaDeOrdem,
             PortaDosFundos, Caminhada, Descompressao, PaineisEParedes, Recuperacao, Simulador, Orcamento, Encaixe };
 
         static DateTime pedidoCancelado;
@@ -222,6 +222,110 @@ namespace SebraeLab.Editor
             ColocarJogador(mission, new Vector3(-2.2f, 0f, -4.75f)); yield return new WaitForSeconds(.5f); // dentro da Sala 2, longe, com paredes no meio
             r.Check(!marcador.EtiquetaVisivel, "de dentro da Sala 2, o gerente está atrás de paredes: a etiqueta some");
             ColocarJogador(mission, PlantaDaTrilha.Nascimento); yield return null;
+        }
+
+        /// <summary>A cor que o botão mostra parado: a do MissionButton (é ele que pinta em jogo), ou a da imagem se não houver.</summary>
+        static Color CorDoBotao(UnityEngine.UI.Button botao)
+        {
+            if (!botao) return Color.clear;
+            var pintor = botao.GetComponent<MissionButton>();
+            return pintor ? pintor.corNormal : botao.targetGraphic ? botao.targetGraphic.color : Color.clear;
+        }
+
+        /// <summary>Razão de contraste WCAG 2.x entre duas cores opacas, de 1 a 21.</summary>
+        static float Contraste(Color a, Color b)
+        {
+            static float Luminancia(Color c)
+            {
+                static float Canal(float v) => v <= .03928f ? v / 12.92f : Mathf.Pow((v + .055f) / 1.055f, 2.4f);
+                return .2126f * Canal(c.r) + .7152f * Canal(c.g) + .0722f * Canal(c.b);
+            }
+            float la = Luminancia(a), lb = Luminancia(b);
+            return (Mathf.Max(la, lb) + .05f) / (Mathf.Min(la, lb) + .05f);
+        }
+
+        static bool MesmaCor(Color a, Color b) => Mathf.Abs(a.r - b.r) < .01f && Mathf.Abs(a.g - b.g) < .01f && Mathf.Abs(a.b - b.b) < .01f;
+
+        /// <summary>Caixa de conversa, placa do gerente e painel de missão concluída: fundo claro, borda azul, texto escuro e legível.</summary>
+        static IEnumerator CaixaDeConversa(ManagerMission mission, Relatorio r)
+        {
+            r.Secao("Caixa de conversa");
+            yield return null;
+            r.Check(mission.objectiveText.fontSize == PlantaDaTrilha.LetraDoTitulo && MesmaCor(mission.objectiveText.color, PlantaDaTrilha.AzulDaMarca), "título: tamanho 40, azul #005EB8");
+            r.Check(mission.dialogueText.fontSize == PlantaDaTrilha.LetraDaFala && MesmaCor(mission.dialogueText.color, PlantaDaTrilha.TextoDaCaixa), "texto da conversa: tamanho 46, azul-marinho #0A2138");
+            r.Check(mission.proximityText.fontSize == PlantaDaTrilha.LetraDoAviso && MesmaCor(mission.proximityText.color, PlantaDaTrilha.AvisoDaCaixa), "aviso de proximidade: tamanho 30, #3A4A5C");
+            var rotulo = mission.conversationButton.GetComponentInChildren<UnityEngine.UI.Text>(true);
+            r.Check(rotulo && rotulo.fontSize == PlantaDaTrilha.LetraDoBotao && MesmaCor(rotulo.color, Color.white), "botão: letra branca, tamanho 36");
+            var graficoDoBotao = mission.conversationButton.targetGraphic as UnityEngine.UI.Image;
+            var pintor = mission.conversationButton.GetComponent<MissionButton>();
+            r.Check(pintor && MesmaCor(CorDoBotao(mission.conversationButton), PlantaDaTrilha.AzulDaMarca), $"botão azul #005EB8 (cor normal do MissionButton {(pintor ? pintor.corNormal.ToString() : "ausente")})");
+            r.Check(pintor && MesmaCor(pintor.corHover, PlantaDaTrilha.AzulDeDestaque) && MesmaCor(pintor.corPressionado, PlantaDaTrilha.AzulDeDestaque)
+                    && MesmaCor(pintor.textoNormal, Color.white) && MesmaCor(pintor.textoPressionado, Color.white),
+                "botão: em foco e apertado #2F86D6, letra branca nos dois");
+            var painel = AcharObjeto("Conversa com o gerente");
+            var borda = painel ? painel.GetComponent<UnityEngine.UI.Image>() : null;
+            var fundo = painel ? painel.Find(PlantaDaTrilha.NomeDoFundoDaCaixa) : null;
+            r.Check(borda && MesmaCor(borda.color, PlantaDaTrilha.AzulDaMarca) && !borda.sprite, "borda azul #005EB8");
+            var fundoImagem = fundo ? fundo.GetComponent<UnityEngine.UI.Image>() : null;
+            var retFundo = fundo as RectTransform;
+            r.Check(fundoImagem && MesmaCor(fundoImagem.color, PlantaDaTrilha.FundoDaCaixa) && retFundo
+                    && Mathf.Abs(retFundo.offsetMin.x - PlantaDaTrilha.BordaDaCaixa) < .1f && Mathf.Abs(retFundo.offsetMax.x + PlantaDaTrilha.BordaDaCaixa) < .1f
+                    && Mathf.Abs(retFundo.offsetMin.y - PlantaDaTrilha.BordaDaCaixa) < .1f && Mathf.Abs(retFundo.offsetMax.y + PlantaDaTrilha.BordaDaCaixa) < .1f,
+                "fundo #F4F6FA recuado 12 px da borda");
+            r.Check(fundo && fundo.GetSiblingIndex() == 0, "o fundo fica atrás de todo o texto");
+            r.Check(painel && painel.GetComponentsInChildren<Transform>(true).Count(t => t.name == PlantaDaTrilha.NomeDoFundoDaCaixa) == 1, "a caixa tem um só fundo (rodar o ajuste de novo não duplica)");
+            // Contraste (WCAG): 4,5 para texto comum; o botão em foco (#2F86D6, escolhido pelo desenho) só chega a 3, o mínimo da letra grande (36 px).
+            if (fundoImagem)
+            {
+                var pares = new (string nome, Color texto, Color baseDaCor, float minimo)[]
+                {
+                    ("título", mission.objectiveText.color, fundoImagem.color, 4.5f), ("fala", mission.dialogueText.color, fundoImagem.color, 4.5f),
+                    ("aviso", mission.proximityText.color, fundoImagem.color, 4.5f),
+                    ("botão", rotulo ? rotulo.color : Color.clear, CorDoBotao(mission.conversationButton), 4.5f),
+                    ("botão em foco", rotulo ? rotulo.color : Color.clear, PlantaDaTrilha.AzulDeDestaque, 3f),
+                };
+                foreach (var par in pares)
+                {
+                    float razao = Contraste(par.texto, par.baseDaCor);
+                    r.Check(razao >= par.minimo, $"contraste {par.nome}: {razao:0.0}:1 (mínimo {par.minimo:0.#})");
+                }
+            }
+            // Nenhuma fala transborda: o texto cabe na altura do campo.
+            var campo = mission.dialogueText.rectTransform;
+            var falas = new List<string>(mission.dialogue) { "Bem-vindo ao seu primeiro dia! Encontre o gestor e converse com ele para receber sua missão.",
+                "Siga o marcador dourado até a Sala 2. Clique na porta para abri-la e entre na sala.", "Saia da sala e leia o Mural do Conhecimento, na parede em frente." };
+            var gerador = new TextGenerator();
+            var ajustes = mission.dialogueText.GetGenerationSettings(new Vector2(campo.rect.width, 0f));
+            foreach (var fala in falas)
+            {
+                float alturaDaFala = gerador.GetPreferredHeight(fala, ajustes) / mission.dialogueText.pixelsPerUnit;
+                r.Check(alturaDaFala <= campo.rect.height, $"a fala cabe no campo ({alturaDaFala:0} de {campo.rect.height:0}): {fala.Substring(0, Mathf.Min(30, fala.Length))}...");
+            }
+            // Placa do gerente e painel de missão concluída
+            var identificacao = AcharObjeto("Identificacao do gerente");
+            var nome = identificacao ? identificacao.GetComponentInChildren<UnityEngine.UI.Text>(true) : null;
+            r.Check(nome && nome.text == "GERENTE DO ESPAÇO", $"a placa do gerente diz GERENTE DO ESPAÇO ({(nome ? nome.text : "ausente")})");
+            var fundoDaPlaca = identificacao ? identificacao.Find(PlantaDaTrilha.NomeDoFundoDaCaixa) : null;
+            var imagemDaPlaca = fundoDaPlaca ? fundoDaPlaca.GetComponent<UnityEngine.UI.Image>() : null;
+            var bordaDaPlaca = identificacao ? identificacao.GetComponent<UnityEngine.UI.Image>() : null;
+            r.Check(nome && nome.fontSize == PlantaDaTrilha.LetraDaPlaca && MesmaCor(nome.color, PlantaDaTrilha.TextoDaCaixa) && imagemDaPlaca && MesmaCor(imagemDaPlaca.color, PlantaDaTrilha.FundoDaCaixa),
+                "placa do gerente: texto escuro sobre fundo claro");
+            r.Check(bordaDaPlaca && MesmaCor(bordaDaPlaca.color, PlantaDaTrilha.AzulDaMarca) && fundoDaPlaca && fundoDaPlaca.GetSiblingIndex() == 0, "placa do gerente: borda azul e fundo atrás do texto");
+            if (nome && imagemDaPlaca) r.Check(Contraste(nome.color, imagemDaPlaca.color) >= 4.5f, $"contraste placa do gerente: {Contraste(nome.color, imagemDaPlaca.color):0.0}:1 (mínimo 4,5)");
+            var concluida = mission.completionPanel ? mission.completionPanel.transform.Find(PlantaDaTrilha.NomeDoFundoDaCaixa) : null;
+            var imagemConcluida = concluida ? concluida.GetComponent<UnityEngine.UI.Image>() : null;
+            var bordaConcluida = mission.completionPanel ? mission.completionPanel.GetComponent<UnityEngine.UI.Image>() : null;
+            r.Check(imagemConcluida && MesmaCor(imagemConcluida.color, PlantaDaTrilha.FundoDaCaixa) && concluida.GetSiblingIndex() == 0, "o painel de missão concluída tem o mesmo fundo claro");
+            r.Check(bordaConcluida && MesmaCor(bordaConcluida.color, PlantaDaTrilha.AzulDaMarca), "o painel de missão concluída tem a borda azul");
+            if (imagemConcluida)
+                foreach (var texto in mission.completionPanel.GetComponentsInChildren<UnityEngine.UI.Text>(true))
+                {
+                    // Letra de botão fica sobre o azul do botão; as demais, sobre o fundo claro.
+                    var botao = texto.GetComponentInParent<UnityEngine.UI.Button>(true);
+                    var baseDaCor = botao ? CorDoBotao(botao) : imagemConcluida.color;
+                    float razao = Contraste(texto.color, baseDaCor);
+                    r.Check(razao >= 4.5f, $"contraste do painel concluído, '{texto.name}': {razao:0.0}:1 (mínimo 4,5)");
+                }
         }
 
         static IEnumerator Interacao(ManagerMission mission, Relatorio r)
