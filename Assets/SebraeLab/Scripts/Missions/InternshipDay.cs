@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.XR.Interaction.Toolkit.Interactables;
+using UnityEngine.XR.Interaction.Toolkit.Interactors;
 using UnityEngine.XR.Interaction.Toolkit.Locomotion.Teleportation;
 
 namespace SebraeLab.Missions
@@ -15,6 +16,8 @@ namespace SebraeLab.Missions
         readonly MissionSurfaces surfaces = new MissionSurfaces();
         readonly List<Action> ticks = new List<Action>();
         readonly List<Action> pending = new List<Action>();
+        // Raios apontando para a porta: o gatilho (activate) só chega a quem está agarrando, então é lido daqui.
+        readonly List<XRBaseInputInteractor> sobreAPorta = new List<XRBaseInputInteractor>();
         Transform area;
         MarcadorDoObjetivo marcador; SetaDoPulso seta;
         Transform descompressao;
@@ -82,6 +85,8 @@ namespace SebraeLab.Missions
             porta.Configurar(PlantaDaTrilha.PortaDaSala2,Vector3.back);
             var grip=folha.AddComponent<XRSimpleInteractable>();
             grip.selectEntered.AddListener(_=>pending.Add(porta.Alternar));
+            grip.hoverEntered.AddListener(e=>{if(e.interactorObject is XRBaseInputInteractor mao&&!sobreAPorta.Contains(mao)) sobreAPorta.Add(mao);});
+            grip.hoverExited.AddListener(e=>{if(e.interactorObject is XRBaseInputInteractor mao) sobreAPorta.Remove(mao);});
             desktopActions[folha]=ToggleDoor;
             // Área que conta como "entrou na sala": o interior da Sala A.
             mission.room.transform.position=PlantaDaTrilha.AreaDeConclusao;
@@ -130,6 +135,9 @@ namespace SebraeLab.Missions
         {
             if(mission.playerRoot.position.y < -2f) Move(PlantaDaTrilha.Nascimento+Vector3.up*.05f);
             foreach(var action in ticks) action();
+            // Gatilho no raio sobre a porta abre como o botão lateral; quem já agarrou pelo lateral não alterna duas vezes.
+            foreach(var mao in sobreAPorta)
+                if(mao && !mao.hasSelection && mao.activateInput.ReadWasPerformedThisFrame()){ pending.Add(porta.Alternar); break; }
             foreach(var action in pending) action();
             pending.Clear();
         }
