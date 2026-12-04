@@ -25,6 +25,7 @@ namespace SebraeLab.Editor
         const string Request = "Logs/trilha-check.request";
         const string Report = "Logs/trilha-check.txt";
         const string ExitKey = "TrilhaCheck.Exit";
+        const string FiltroKey = "TrilhaCheck.Filtro";
 
         sealed class Relatorio
         {
@@ -77,7 +78,10 @@ namespace SebraeLab.Editor
             }
             var mission = Object.FindFirstObjectByType<ManagerMission>();
             if (!mission || !mission.day) return;
-            SessionState.SetBool(ExitKey, File.ReadAllText(Request).Trim() == "sair");
+            // Conteúdo do pedido: "sair" fecha o editor ao terminar; "sair:Sala2,Guia" também roda só esses passos.
+            var pedidoTexto = File.ReadAllText(Request).Trim();
+            SessionState.SetBool(ExitKey, pedidoTexto.StartsWith("sair"));
+            SessionState.SetString(FiltroKey, pedidoTexto.Contains(":") ? pedidoTexto.Substring(pedidoTexto.IndexOf(':') + 1) : "");
             File.Delete(Request);
             mission.StartCoroutine(Run(mission));
         }
@@ -91,6 +95,8 @@ namespace SebraeLab.Editor
             {
                 foreach (var passo in Passos)
                 {
+                    var filtro = SessionState.GetString(FiltroKey, "");
+                    if (filtro.Length > 0 && !filtro.Split(',').Contains(passo.Method.Name)) continue;
                     var e = passo(mission, r);
                     while (true)
                     {
