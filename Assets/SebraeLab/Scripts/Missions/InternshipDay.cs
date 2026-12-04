@@ -328,7 +328,7 @@ namespace SebraeLab.Missions
             estante.transform.rotation=Quaternion.Euler(0f,90f,0f); // comprimento ao longo da parede oeste
             foreach(var mesa in PlantaDaTrilha.Mesas)
             {
-                Shape("Mesa da sala de aula",mesa,PlantaDaTrilha.TamanhoDaMesa,teal);
+                Shape("Mesa da organização",mesa,PlantaDaTrilha.TamanhoDaMesa,teal);
                 Shape("Tela",new Vector3(mesa.x,1.31f,mesa.z-.27f),new Vector3(.53f,.32f,.035f),navy);
                 Shape("Pé de aço",new Vector3(mesa.x,1.04f,mesa.z-.27f),new Vector3(.07f,.24f,.09f),navy);
             }

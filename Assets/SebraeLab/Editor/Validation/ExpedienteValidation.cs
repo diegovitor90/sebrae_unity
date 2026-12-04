@@ -17,6 +17,10 @@ public static class ExpedienteValidation {
  static string Request => Log("expediente-run.request");
  static double next;
  static ExpedienteValidation(){EditorApplication.update+=Run; File.WriteAllText(Log("expediente-editor.txt"),"Ready "+DateTime.Now);}
+ // Obsoleta desde a Etapa 4: o roteiro abaixo procura a maçaneta, a dobradiça da sala e as coordenadas da ala antiga, que não existem mais.
+ // O percurso de hoje é conferido por Sebrae Lab/Validação (DesktopWalkCheck e TrilhaCheck). O item fica apagado no menu até alguém reescrever o roteiro.
+ [MenuItem("Sebrae Lab/Entrega/Testar percurso e gerar APK", true)]
+ static bool StartCheckDisponivel()=>false;
  [MenuItem("Sebrae Lab/Entrega/Testar percurso e gerar APK")]
  static void StartCheck(){File.WriteAllText(Request,"");Run();}
  static void Run(){

@@ -29,7 +29,7 @@ Resumo em uma frase: **o jogo está bem montado, mas tinha 3 problemas, e os 3 f
 ## Problema 1: objetos perdidos travavam o jogo 🔴
 
 **O que acontecia:**
-Na sala de aula, o jogador precisa guardar 6 itens (2 livros, 2 cadeiras e 2 notebooks). Se ele deixasse um livro cair no chão, atrás de um móvel ou em cima de um armário, o livro **ficava lá para sempre**.
+Na área de organização, nos fundos do prédio, o jogador precisa guardar 6 itens (2 livros, 2 cadeiras e 2 notebooks). Se ele deixasse um livro cair no chão, atrás de um móvel ou em cima de um armário, o livro **ficava lá para sempre**.
 
 Sem esse livro, a tarefa nunca terminava. E o botão "Recomeçar o dia" fica na sala de descompressão, que **só abre quando a tarefa termina**. Resultado: o jogador ficava preso e precisava fechar o jogo.
 

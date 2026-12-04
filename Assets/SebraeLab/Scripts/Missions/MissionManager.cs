@@ -145,8 +145,8 @@ namespace SebraeLab.Missions
         static TextosEtapa[] Padrao() => new[]
         {
             new TextosEtapa { etapa = EtapaExpediente.Sala,
-                objetivo = "Converse com o gestor e encontre sua sala.",
-                bloqueio = "Primeiro converse com o gestor do espaço." },
+                objetivo = "Converse com o gerente e encontre sua sala.",
+                bloqueio = "Primeiro converse com o gerente do espaço." },
             new TextosEtapa { etapa = EtapaExpediente.Mural,
                 objetivo = "Visite o Mural do Conhecimento.",
                 bloqueio = "Encontre o gerente e entre na Sala 2 antes de ler o mural." },

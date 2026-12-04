@@ -33,6 +33,7 @@ namespace SebraeLab.Missions
         // Estilo da caixa de conversa, da placa do gerente e do painel de missão concluída: fundo claro, borda azul, texto escuro.
         public static readonly Color AzulDaMarca = new Color32(0x00, 0x5E, 0xB8, 255);      // #005EB8: borda, título e botão
         public static readonly Color AzulDeDestaque = new Color32(0x2F, 0x86, 0xD6, 255);   // #2F86D6: botão em foco ou apertado
+        public static readonly Color AzulDoBotaoBloqueado = new Color32(0x3A, 0x4A, 0x5E, 255); // #3A4A5E: botão ainda indisponível; a letra branca a 55% fica a 4:1
         public static readonly Color FundoDaCaixa = new Color32(0xF4, 0xF6, 0xFA, 255);      // #F4F6FA
         public static readonly Color TextoDaCaixa = new Color32(0x0A, 0x21, 0x38, 255);      // #0A2138: fala, placa e mensagem
         public static readonly Color AvisoDaCaixa = new Color32(0x3A, 0x4A, 0x5C, 255);      // #3A4A5C: aviso de proximidade
@@ -89,7 +90,7 @@ namespace SebraeLab.Missions
 
         // ---------------------------------------------------------------- Copa
         public static readonly Bounds Copa = new Bounds(new Vector3(-2.75f, 1.4f, -1f), new Vector3(5.5f, 2.8f, 4f));
-        public static readonly Vector3 CopoDeCafe = new Vector3(-3.24f, 1.15f, -1.05f);
+        public static readonly Vector3 CopoDeCafe = new Vector3(-3.24f, 1.20f, -1.05f); // centro do cilindro de 20 cm: a base fica sobre o tampo (y 1,10), onde a física o assenta
         /// <summary>Centro do tampo plano da bancada (y 1,10), de onde sai o café: x −3,899..−2,573, z −1,257..−0,848.</summary>
         public static readonly Vector3 CentroDoTampoDaBancada = new Vector3(-3.236f, 1.10f, -1.0525f);
         /// <summary>Nicho da copa na parede oeste: z −2,88..−1,89, fundo em x −5,77 e face da parede em x −5,66.</summary>

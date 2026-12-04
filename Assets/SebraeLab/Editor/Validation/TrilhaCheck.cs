@@ -262,6 +262,7 @@ namespace SebraeLab.Editor
             r.Check(pintor && MesmaCor(pintor.corHover, PlantaDaTrilha.AzulDeDestaque) && MesmaCor(pintor.corPressionado, PlantaDaTrilha.AzulDeDestaque)
                     && MesmaCor(pintor.textoNormal, Color.white) && MesmaCor(pintor.textoPressionado, Color.white),
                 "botão: em foco e apertado #2F86D6, letra branca nos dois");
+            r.Check(pintor && MesmaCor(pintor.corBloqueado, PlantaDaTrilha.AzulDoBotaoBloqueado), "botão: bloqueado #3A4A5E, mais apagado que o azul da marca");
             var painel = AcharObjeto("Conversa com o gerente");
             var borda = painel ? painel.GetComponent<UnityEngine.UI.Image>() : null;
             var fundo = painel ? painel.Find(PlantaDaTrilha.NomeDoFundoDaCaixa) : null;
@@ -283,6 +284,7 @@ namespace SebraeLab.Editor
                     ("aviso", mission.proximityText.color, fundoImagem.color, 4.5f),
                     ("botão", rotulo ? rotulo.color : Color.clear, CorDoBotao(mission.conversationButton), 4.5f),
                     ("botão em foco", rotulo ? rotulo.color : Color.clear, PlantaDaTrilha.AzulDeDestaque, 3f),
+                    ("botão bloqueado (letra branca a 55%)", Color.Lerp(PlantaDaTrilha.AzulDoBotaoBloqueado, Color.white, .55f), PlantaDaTrilha.AzulDoBotaoBloqueado, 3f),
                 };
                 foreach (var par in pares)
                 {
@@ -292,8 +294,8 @@ namespace SebraeLab.Editor
             }
             // Nenhuma fala transborda: o texto cabe na altura do campo.
             var campo = mission.dialogueText.rectTransform;
-            var falas = new List<string>(mission.dialogue) { "Bem-vindo ao seu primeiro dia! Encontre o gestor e converse com ele para receber sua missão.",
-                "Siga o marcador dourado até a Sala 2. Clique na porta para abri-la e entre na sala.", "Saia da sala e leia o Mural do Conhecimento, na parede em frente." };
+            var falas = new List<string>(mission.dialogue) { "Bem-vindo ao seu primeiro dia! Encontre o gerente e converse com ele para receber sua missão.",
+                "Siga o marcador dourado até a Sala 2. Abra a porta (clique no PC; no Quest, aponte e aperte o botão lateral) e entre.", "Saia da sala e leia o Mural do Conhecimento, na parede em frente." };
             var gerador = new TextGenerator();
             var ajustes = mission.dialogueText.GetGenerationSettings(new Vector2(campo.rect.width, 0f));
             foreach (var fala in falas)

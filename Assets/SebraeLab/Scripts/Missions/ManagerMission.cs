@@ -26,9 +26,9 @@ namespace SebraeLab.Missions
         public UnityEvent onCompleted = new UnityEvent();
         [TextArea(3, 6)]
         public string[] dialogue = {
-            "Olá! Bem-vindo ao Sebrae Lab. Sou o gestor do espaço. Vamos começar seu primeiro dia?",
+            "Olá! Bem-vindo ao Sebrae Lab. Sou o gerente do espaço. Vamos começar seu primeiro dia?",
             "Aqui você encontra espaços de trabalho, troca de ideias e aprendizado. Seu primeiro desafio é conhecer sua sala.",
-            "Sua sala é a Sala 2, no corredor do fundo do prédio. Siga o marcador dourado até a porta e clique nela para abrir."
+            "Sua sala é a Sala 2, no corredor do fundo do prédio. Siga o marcador dourado até a porta e abra-a: clique nela no PC; no Quest, aponte e aperte o botão lateral do controle."
         };
 
         public ManagerMissionState State { get; private set; }
@@ -55,7 +55,7 @@ namespace SebraeLab.Missions
             // Retorno de hover e clique no botão do painel. Configurado na cena pelo Inspector, é respeitado.
             if (conversationButton && !conversationButton.GetComponent<MissionButton>())
                 conversationButton.gameObject.AddComponent<MissionButton>();
-            day =gameObject.AddComponent<InternshipDay>(); day.Initialize(this); dialogue[dialogue.Length-1]="Sua sala é a Sala 2, no corredor do fundo do prédio. Siga o marcador dourado até a porta e clique nela para abrir."; RestartMission(); }
+            day =gameObject.AddComponent<InternshipDay>(); day.Initialize(this); dialogue[dialogue.Length-1]="Sua sala é a Sala 2, no corredor do fundo do prédio. Siga o marcador dourado até a porta e abra-a: clique nela no PC; no Quest, aponte e aperte o botão lateral do controle."; RestartMission(); }
 #if UNITY_EDITOR
         void LigarSimuladorXR()
         {
@@ -102,7 +102,7 @@ namespace SebraeLab.Missions
                 GUILayout.Label("Primeiro dia • Aproxime-se do gerente com W, A, S e D.");
             else
             {
-                GUILayout.Label(State == ManagerMissionState.Dialogue ? dialogue[DialogueIndex] : "Gestor do espaço");
+                GUILayout.Label(State == ManagerMissionState.Dialogue ? dialogue[DialogueIndex] : "Gerente do espaço");
                 if (GUILayout.Button("[F]  " + actionText.text, GUILayout.Height(32)))
                     Interact();
             }
@@ -191,17 +191,17 @@ namespace SebraeLab.Missions
             {
                 case ManagerMissionState.FindManager:
                     if (objectiveText) objectiveText.text = "MISSÃO 01 | BUSQUE O GERENTE";
-                    if (dialogueText) dialogueText.text = "Bem-vindo ao seu primeiro dia! Encontre o gestor e converse com ele para receber sua missão.";
+                    if (dialogueText) dialogueText.text = "Bem-vindo ao seu primeiro dia! Encontre o gerente e converse com ele para receber sua missão.";
                     if (actionText) actionText.text = "CONVERSAR";
                     break;
                 case ManagerMissionState.Dialogue:
-                    if (objectiveText) objectiveText.text = "CONVERSA COM O GESTOR";
+                    if (objectiveText) objectiveText.text = "CONVERSA COM O GERENTE";
                     if (dialogueText) dialogueText.text = dialogue[DialogueIndex];
                     if (actionText) actionText.text = DialogueIndex == dialogue.Length - 1 ? "ACEITAR MISSÃO" : "CONTINUAR";
                     break;
                 case ManagerMissionState.FindRoom:
                     if (objectiveText) objectiveText.text = "OBJETIVO | ENCONTRE SUA SALA";
-                    if (dialogueText) dialogueText.text = "Siga o marcador dourado até a Sala 2. Clique na porta para abri-la e entre na sala.";
+                    if (dialogueText) dialogueText.text = "Siga o marcador dourado até a Sala 2. Abra a porta (clique no PC; no Quest, aponte e aperte o botão lateral) e entre.";
                     break;
                 case ManagerMissionState.Completed:
                     if (objectiveText) objectiveText.text = "MISSÃO CONCLUÍDA";

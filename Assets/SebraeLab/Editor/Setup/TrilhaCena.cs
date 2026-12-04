@@ -190,6 +190,7 @@ namespace SebraeLab.Editor
             pintor.corNormal = PlantaDaTrilha.AzulDaMarca;
             pintor.corHover = PlantaDaTrilha.AzulDeDestaque;
             pintor.corPressionado = PlantaDaTrilha.AzulDeDestaque;
+            pintor.corBloqueado = PlantaDaTrilha.AzulDoBotaoBloqueado;
             pintor.textoNormal = Color.white;
             pintor.textoPressionado = Color.white;
             EditorUtility.SetDirty(pintor);
