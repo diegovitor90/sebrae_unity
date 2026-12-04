@@ -112,7 +112,7 @@ namespace SebraeLab.Missions
                     finish="Copo";break;
                 case "Luminária":finish="LuminariaAcesa";break;
                 case "Pé de aço":finish="Aco";break;
-                case "Mesa do escritório":case "Mesa de inovação":case "Mesa de coworking":case "Mesa da sala de aula":Table(obj,"Carvalho");return;
+                case "Mesa do escritório":case "Mesa de inovação":case "Mesa de coworking":case "Mesa da organização":Table(obj,"Carvalho");return;
                 case "Balcão da copa":
                     renderer.enabled=false;
                     Detail(p,"Armário",new Vector3(0,-.04f,0),new Vector3(.97f,.92f,.96f),"Carvalho");

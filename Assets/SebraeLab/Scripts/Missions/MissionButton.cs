@@ -107,7 +107,7 @@ namespace SebraeLab.Missions
 
         void Update()
         {
-            // O ManagerMission liga e desliga o Button pela distância até o gestor, sem avisar.
+            // O ManagerMission liga e desliga o Button pela distância até o gerente, sem avisar.
             if (botao.interactable != ultimoInteractable)
             {
                 ultimoInteractable = botao.interactable;

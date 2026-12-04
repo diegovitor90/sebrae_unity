@@ -145,8 +145,8 @@ namespace SebraeLab.Missions
         static TextosEtapa[] Padrao() => new[]
         {
             new TextosEtapa { etapa = EtapaExpediente.Sala,
-                objetivo = "Converse com o gestor e encontre sua sala.",
-                bloqueio = "Primeiro converse com o gestor do espaço." },
+                objetivo = "Converse com o gerente e encontre sua sala.",
+                bloqueio = "Primeiro converse com o gerente do espaço." },
             new TextosEtapa { etapa = EtapaExpediente.Mural,
                 objetivo = "Visite o Mural do Conhecimento.",
                 bloqueio = "Encontre o gerente e entre na Sala 2 antes de ler o mural." },
@@ -154,10 +154,10 @@ namespace SebraeLab.Missions
                 objetivo = "Pegue o café na copa e entregue no pires\nda mesa da Sala 2.",
                 bloqueio = "Leia o Mural do Conhecimento e aperte ENTENDIDO." },
             new TextosEtapa { etapa = EtapaExpediente.Organizacao,
-                objetivo = "Sala de aula • guarde os livros na estante numerada.",
-                bloqueio = "Entregue o café no pires da Sala 2 antes de organizar a sala de aula." },
+                objetivo = "Fundos • guarde os livros na estante.",
+                bloqueio = "Entregue o café no pires da Sala 2 antes de organizar os fundos." },
             new TextosEtapa { etapa = EtapaExpediente.Descompressao,
-                objetivo = "EXPEDIENTE CONCLUÍDO\nA porta dos fundos abriu. Siga a luz até a descompressão.",
+                objetivo = "EXPEDIENTE CONCLUÍDO\nA porta da descompressão abriu. Siga o marcador até ela.",
                 bloqueio = "A descompressão abre quando os seis itens estiverem no lugar." },
         };
 

@@ -11,6 +11,7 @@ using UnityEngine.XR.Interaction.Toolkit.Interactables;
 using SebraeLab.Missions;
 using Object=UnityEngine.Object;
 
+// Obsoleta desde a Etapa 4: procura a maçaneta e a dobradiça da sala e usa coordenadas da ala antiga. Só roda se alguém criar o arquivo de pedido; ninguém mais cria.
 [InitializeOnLoad]
 public static class DemoVisivel {
  static Camera view;

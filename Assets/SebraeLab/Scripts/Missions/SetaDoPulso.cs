@@ -4,7 +4,7 @@ using UnityEngine;
 namespace SebraeLab.Missions
 {
     /// <summary>
-    /// Seta dourada pequena sobre o controle esquerdo. Aparece só quando o feixe está fora da vista (mais de 50° do
+    /// Seta dourada pequena sobre o controle esquerdo. Aparece só quando o marcador está fora da vista (mais de 50° do
     /// centro, no plano do chão) e aponta para ele, girando só no plano do chão.
     /// </summary>
     [DisallowMultipleComponent]

@@ -9,22 +9,20 @@ namespace SebraeLab.Missions
     public class InternshipDay : MonoBehaviour
     {
         ManagerMission mission;
-        Transform hinge;
-        HandDoor door;
-        public bool DoorOpen => door && door.IsPassable;
+        PortaDeslizante porta;
+        public bool DoorOpen => porta && porta.Passavel;
         readonly Color navy = new Color(.04f,.13f,.22f), teal = new Color(.04f,.58f,.59f), gold = new Color(1,.68f,.14f);
         readonly MissionSurfaces surfaces = new MissionSurfaces();
         readonly List<Action> ticks = new List<Action>();
         readonly List<Action> pending = new List<Action>();
         Transform area;
-        Feixe feixe; SetaDoPulso seta;
+        MarcadorDoObjetivo marcador; SetaDoPulso seta;
         Transform descompressao;
         TextMesh status, mural;
         GameObject confirm, coffeeSpot;
         Passagem passagem;
         PortaDoAnexo portaDeIda, portaDeVolta;
-        PortaDeVidro portaDeVidro;
-        TextMesh placaDaPorta;
+        TextMesh avisoDaPorta; float avisoAte;
         bool portaDosFundosAberta;
         // Organização: item que está na mão e itens ainda não entregues, por tipo (livro, cadeira, notebook).
         GameObject itemNaMao;
@@ -45,9 +43,9 @@ namespace SebraeLab.Missions
         public void Initialize(ManagerMission manager)
         {
             mission = manager;
+            Placa.Cabeca=mission.playerHead;
             if (!TryGetComponent(out etapas)) etapas = gameObject.AddComponent<MissionManager>();
             area = new GameObject("Missão Estágio • percurso").transform;
-            Sign("PRIMEIRO DIA\nProcure o gestor do espaço",new Vector3(3.9f,1.9f,7.4f),.067f,270f); // lida por quem nasce a leste, olhando para o gerente (−X)
             Music();
             // A trilha acontece dentro do prédio: as marcas azuis e a placa "SUA SALA" da cena saem (os objetos ficam, vazios).
             foreach(Transform mark in mission.routeMarkers.transform) Destroy(mark.gameObject);
@@ -61,48 +59,40 @@ namespace SebraeLab.Missions
             passagem=Passagem.Criar(area,mission.playerHead,MoverEVirar);
             MontarFundos();
             BuildLounge();
-            feixe=Feixe.Criar(area,mission.playerHead);
+            marcador=MarcadorDoObjetivo.Criar(area,mission.playerHead);
             // No PC, o DesktopPlayer já trocou o playerRoot e desligou o rig VR; o controle é procurado na cena toda, preferindo o ativo.
             Transform esquerdo=null;
             foreach(var t in FindObjectsByType<Transform>(FindObjectsInactive.Include,FindObjectsSortMode.None))
                 if(t.name=="Left Controller" && (!esquerdo || t.gameObject.activeInHierarchy)) esquerdo=t;
-            if(esquerdo) seta=SetaDoPulso.Criar(esquerdo,mission.playerHead,()=>feixe.transform.position);
+            if(esquerdo) seta=SetaDoPulso.Criar(esquerdo,mission.playerHead,()=>marcador.Ponto);
             ticks.Add(()=>
             {
                 var estado=Estado();
-                // No anexo a trilha acabou: o feixe e a seta se apagam e voltam ao sair.
-                if(feixe.gameObject.activeSelf==estado.NoAnexo) feixe.gameObject.SetActive(!estado.NoAnexo);
+                // No anexo a trilha acabou: o marcador e a seta se apagam e voltam ao sair.
+                if(marcador.gameObject.activeSelf==estado.NoAnexo) marcador.gameObject.SetActive(!estado.NoAnexo);
                 if(seta && seta.enabled==estado.NoAnexo){ seta.enabled=!estado.NoAnexo; if(estado.NoAnexo) seta.Seta.gameObject.SetActive(false); }
-                feixe.Mover(GuiaDaTrilha.Destino(estado));
+                marcador.Definir(GuiaDaTrilha.Alvo(estado));
             });
         }
-        /// <summary>Sala 2 na Sala A do prédio: porta com maçaneta no vão do corredor e o conteúdo do escritório antigo.</summary>
+        /// <summary>Sala 2 na Sala A do prédio: porta deslizante no vão do corredor, sem maçaneta, e o conteúdo do escritório antigo.</summary>
         void MontarSala2()
         {
-            var sala=new GameObject("Sala 2 • porta").transform;
-            sala.SetParent(area,false);
-            sala.SetPositionAndRotation(PlantaDaTrilha.Dobradica,Quaternion.Euler(0f,PlantaDaTrilha.GuinadaDaPorta,0f));
-            hinge=new GameObject("Dobradiça da sala").transform;
-            hinge.SetParent(sala,false);
-            door=hinge.gameObject.AddComponent<HandDoor>();
-            float largura=PlantaDaTrilha.LarguraDaPorta;
-            Shape("Porta • sala do estagiário",new Vector3(largura/2f,1.04f,0),new Vector3(largura,2.08f,.07f),teal,parent:hinge);
-            var knob=Shape("Maçaneta",new Vector3(largura-.13f,1,.12f),new Vector3(.22f,.09f,.17f),gold,parent:hinge);
-            var insideHandle=Shape("Maçaneta interna",new Vector3(0,0,-1.42f),Vector3.one,gold,parent:knob.transform);
-            var grip=knob.AddComponent<XRSimpleInteractable>();
-            door.Bind(grip);
-            desktopActions[knob]=ToggleDoor;
-            desktopActions[insideHandle]=ToggleDoor;
+            var folha=Shape("Porta • sala do estagiário",PlantaDaTrilha.PortaDaSala2,PlantaDaTrilha.TamanhoDaPorta,teal);
+            porta=folha.AddComponent<PortaDeslizante>();
+            porta.Configurar(PlantaDaTrilha.PortaDaSala2,Vector3.back);
+            var grip=folha.AddComponent<XRSimpleInteractable>();
+            grip.selectEntered.AddListener(_=>pending.Add(porta.Alternar));
+            desktopActions[folha]=ToggleDoor;
             // Área que conta como "entrou na sala": o interior da Sala A.
             mission.room.transform.position=PlantaDaTrilha.AreaDeConclusao;
             var zona=mission.room.GetComponent<BoxCollider>();
             zona.center=new Vector3(0f,PlantaDaTrilha.TamanhoDaAreaDeConclusao.y/2f,0f);
             zona.size=PlantaDaTrilha.TamanhoDaAreaDeConclusao;
-            Sign("SALA 2",PlantaDaTrilha.PlacaSala2,.09f,PlantaDaTrilha.GuinadaDasPortasDoCorredor);
+            Sign("SALA 2",PlantaDaTrilha.PlacaSala2,.09f,PlantaDaTrilha.GuinadaDasPortasDoCorredor).GetComponent<Placa>().viraParaQuemOlha=false; // sobre a porta, sem colisor atrás: fica fixa
             Shape("Mesa do escritório",PlantaDaTrilha.MesaDoEscritorio,new Vector3(1.25f,.88f,.7f),gold);
             var chair=Shape("Cadeira do escritório",PlantaDaTrilha.CadeiraDoEscritorio,new Vector3(.48f,.5f,.48f),teal);
             Shape("Encosto",new Vector3(0,.72f,.43f),new Vector3(1,.85f,.13f),navy,parent:chair.transform);
-            Shape("Quadro Redes",PlantaDaTrilha.QuadroDoEscritorio,new Vector3(.04f,.8f,.95f),navy);
+            JanelaFalsa.Criar(area);
             var prateleira=PlantaDaTrilha.PrateleiraDoEscritorio;
             foreach(float dx in new[]{-.6f,.6f})
                 Shape("Prancha de carvalho",prateleira+new Vector3(dx,.61f,0),new Vector3(.07f,1.22f,.44f),gold);
@@ -124,19 +114,18 @@ namespace SebraeLab.Missions
             var delta=mission.playerHead.position-target;
             return Mathf.Abs(delta.y)<1.6f && new Vector2(delta.x,delta.z).sqrMagnitude<2.25f;
         }
-        Vector3 Macaneta => hinge.TransformPoint(new Vector3(PlantaDaTrilha.LarguraDaPorta-.13f,1,0));
         public string RoomHint()
         {
-            if (Near(Macaneta)) return door.IsOpen?"[F] Fechar a porta":"[F] Abrir a porta";
+            if (Near(porta.Centro)) return porta.Aberta?"[F] Fechar a porta":"[F] Abrir a porta";
             if (mission.State==ManagerMissionState.FindRoom)
-                return DoorOpen?"Atravesse a porta e entre na sala.":"Siga a luz dourada até a porta da Sala 2.";
+                return DoorOpen?"Atravesse a porta e entre na sala.":"Siga o marcador dourado até a porta da Sala 2.";
             return null;
         }
         public void UseRoom()
         {
-            if(Near(Macaneta)) ToggleDoor();
+            if(Near(porta.Centro)) ToggleDoor();
         }
-        void ToggleDoor() => door.Toggle();
+        void ToggleDoor() => porta.Alternar();
         void Update()
         {
             if(mission.playerRoot.position.y < -2f) Move(PlantaDaTrilha.Nascimento+Vector3.up*.05f);
@@ -168,7 +157,7 @@ namespace SebraeLab.Missions
         /// Porta com maçaneta que leva ao outro lado pela passagem escura. A folha fica na face da parede, virada para a sala
         /// de onde se usa (+Z local), e não abre. No Quest, segurar a maçaneta; no PC, mirar e clicar.
         /// </summary>
-        PortaDoAnexo PortaDePassagem(string lado,Vector3 face,float guinada,Vector3 chegada,float guinadaDeChegada)
+        PortaDoAnexo PortaDePassagem(string lado,Vector3 face,float guinada,Vector3 chegada,float guinadaDeChegada,bool avisaTrava=false)
         {
             var raiz=new GameObject("Passagem • "+lado).transform;
             raiz.SetParent(area,false);
@@ -183,9 +172,9 @@ namespace SebraeLab.Missions
             // Solta a maçaneta antes de atravessar: a mão não fica presa a ela do outro lado.
             grip.selectEntered.AddListener(_=>pending.Add(()=>{
                 if(grip.isSelected) grip.interactionManager.CancelInteractableSelection((IXRSelectInteractable)grip);
-                porta.Usar();
+                if(!porta.Liberada && avisaTrava) AvisarPortaTravada(); else porta.Usar();
             }));
-            desktopActions[knob]=()=>porta.Usar();
+            desktopActions[knob]=()=>{ if(!porta.Liberada && avisaTrava) AvisarPortaTravada(); else porta.Usar(); };
             return porta;
         }
         GameObject Shape(string name,Vector3 pos,Vector3 size,Color color,PrimitiveType type=PrimitiveType.Cube,Transform parent=null)
@@ -195,7 +184,7 @@ namespace SebraeLab.Missions
             surfaces.Apply(g,name);
             return g;
         }
-        // Placa parada, em caixa, legível dos dois lados e escondida por paredes (ver Placa).
+        // Placa em caixa, legível dos dois lados e escondida por paredes (ver Placa): solta, gira para quem olha; colada em parede, fica fixa.
         TextMesh Sign(string value,Vector3 pos,float size,float? guinada=null) => Placa.Criar(value,pos,size,area,guinada);
         // Objetos clicáveis no modo PC que não são botões de missão (maçanetas).
         readonly Dictionary<GameObject, Action> desktopActions = new Dictionary<GameObject, Action>();
@@ -283,7 +272,7 @@ namespace SebraeLab.Missions
             return grab;
         }
         void ResetBody(Rigidbody rb,Vector3 p,Quaternion r)
-        {if(!rb.isKinematic){rb.linearVelocity=Vector3.zero;rb.angularVelocity=Vector3.zero;}rb.position=p;rb.rotation=r;rb.Sleep();}
+        {if(!rb.isKinematic){rb.linearVelocity=Vector3.zero;rb.angularVelocity=Vector3.zero;}rb.position=p;rb.rotation=r;rb.transform.SetPositionAndRotation(p,r);rb.Sleep();} // o Transform junto: um corpo dormindo só o atualizaria no próximo passo da física, e o marcador lê o Transform
         /// <summary>Mural na parede leste do corredor, placa do expediente e mesa de inovação sobre a Mesa Grande original.</summary>
         void MontarMural()
         {
@@ -299,7 +288,6 @@ namespace SebraeLab.Missions
             confirm.SetActive(false);
             status=Sign(etapas.Texto,PlantaDaTrilha.PlacaDoExpediente,.105f,PlantaDaTrilha.GuinadaDaPlacaDoExpediente);
             etapas.TextoMudou+=texto=>status.text=texto;
-            Sign("MESA DE INOVAÇÃO",PlantaDaTrilha.PlacaDaMesaDeInovacao,.07f,PlantaDaTrilha.GuinadaDaMesaDeInovacao);
             Grab(Shape("Cartilha de inovação",PlantaDaTrilha.Cartilha,new Vector3(.25f,.04f,.32f),gold));
             Grab(Shape("Protótipo",PlantaDaTrilha.Prototipo,Vector3.one*.25f,teal,PrimitiveType.Sphere));
         }
@@ -313,16 +301,14 @@ namespace SebraeLab.Missions
             coffeeSpot=Shape("Pires • café",saucer,new Vector3(.32f,.012f,.32f),gold,PrimitiveType.Cylinder);
             coffeeSpot.GetComponent<Collider>().enabled=false;
             assigned[coffee.gameObject]=coffeeSpot;
-            var coffeeLabel=Sign("CAFÉ   •   ENTREGUE NO PIRES",saucer+Vector3.up*.27f,.065f,180f); // lida por quem está diante da mesa, olhando para o sul
-            coffeeLabel.transform.SetParent(coffeeSpot.transform,true);
             coffeeSpot.SetActive(false);
             coffee.selectEntered.AddListener(e=>{if(etapas.Em(EtapaExpediente.Cafe))coffeeCollected=true;});
             var coffeeStart=coffee.transform.position;var coffeeRot=coffee.transform.rotation;
             coffee.selectExited.AddListener(e=>{
                 coffeeCollected=false; // só vale com o copo na mão (o modo PC dispara os eventos sem isSelected)
                 if(!etapas.Em(EtapaExpediente.Cafe))return;
-                if(Vector3.Distance(coffee.GetComponent<Rigidbody>().position,saucer+Vector3.up*.11f)>.35f){
-                    // Solto longe do pires: volta à bancada da copa, onde o feixe aponta.
+                if(Vector3.Distance(coffee.GetComponent<Rigidbody>().position,saucer+Vector3.up*.11f)>PlantaDaTrilha.DistanciaDeEncaixe){
+                    // Solto longe do pires: volta à bancada da copa, onde o marcador aponta.
                     pending.Add(()=>{if(etapas.Em(EtapaExpediente.Cafe) && !coffeeCollected)ResetBody(coffee.GetComponent<Rigidbody>(),coffeeStart,coffeeRot);});
                     return;
                 }
@@ -330,60 +316,54 @@ namespace SebraeLab.Missions
                     if(!etapas.Em(EtapaExpediente.Cafe))return;
                     coffee.enabled=false;
                     var rb=coffee.GetComponent<Rigidbody>();rb.isKinematic=true;rb.position=saucer+Vector3.up*.11f;
-                    coffeeLabel.gameObject.SetActive(false);
                     etapas.Concluir(EtapaExpediente.Cafe);ShowDeliveryTargets();
                 });
             });
-            Sign("COPA   •   RETIRE O CAFÉ",PlantaDaTrilha.PlacaDaCopa,.09f,PlantaDaTrilha.GuinadaDaPlacaDaCopa);
         }
 
-        /// <summary>Sala de aula na Sala B: estante e duas mesas; os 6 itens começam dentro da própria sala.</summary>
+        /// <summary>Organização nos fundos: estante e duas mesas; os 6 itens começam e terminam nos fundos.</summary>
         void MontarOrganizacao()
         {
             var estante=Shape("Prateleira",PlantaDaTrilha.Estante,PlantaDaTrilha.TamanhoDaEstante,teal);
             estante.transform.rotation=Quaternion.Euler(0f,90f,0f); // comprimento ao longo da parede oeste
-            Sign("ESTANTE",PlantaDaTrilha.Estante+new Vector3(.4f,1.2f,0f),.075f,270f);
             foreach(var mesa in PlantaDaTrilha.Mesas)
             {
-                Shape("Mesa da sala de aula",mesa,PlantaDaTrilha.TamanhoDaMesa,teal);
+                Shape("Mesa da organização",mesa,PlantaDaTrilha.TamanhoDaMesa,teal);
                 Shape("Tela",new Vector3(mesa.x,1.31f,mesa.z-.27f),new Vector3(.53f,.32f,.035f),navy);
                 Shape("Pé de aço",new Vector3(mesa.x,1.04f,mesa.z-.27f),new Vector3(.07f,.24f,.09f),navy);
             }
-            Sign("SALA DE AULA",PlantaDaTrilha.PlacaSalaDeAula,.075f,PlantaDaTrilha.GuinadaDasPortasDoCorredor);
             for(int i=0;i<2;i++) Delivery("Livro",PlantaDaTrilha.InicioDosLivros[i],PlantaDaTrilha.DestinoDosLivros[i],new Vector3(.25f,.08f,.32f),gold,0);
             for(int i=0;i<2;i++) Delivery("Cadeira",PlantaDaTrilha.InicioDasCadeiras[i],PlantaDaTrilha.DestinoDasCadeiras[i],new Vector3(.46f,.5f,.45f),teal,1);
             for(int i=0;i<2;i++) Delivery("Notebook",PlantaDaTrilha.InicioDosNotebooks[i],PlantaDaTrilha.DestinoDosNotebooks[i],new Vector3(.4f,.025f,.28f),Color.gray,2);
         }
 
-        /// <summary>Porta de vidro dos fundos trancada até o fim, frestas fechadas e porta do anexo montada, ainda trancada.</summary>
+        /// <summary>Porta da descompressão encostada na parede leste dos fundos, trancada até o fim; sem porta de vidro nem frestas.</summary>
         void MontarFundos()
         {
-            var vidro=GameObject.Find(PlantaDaTrilha.NomeDaPortaDeVidro);
-            if(!vidro) throw new InvalidOperationException("Porta de vidro dos fundos ausente: "+PlantaDaTrilha.NomeDaPortaDeVidro);
-            portaDeVidro=vidro.AddComponent<PortaDeVidro>();
-            placaDaPorta=Sign("DESCOMPRESSÃO   •   ABRE AO CONCLUIR O EXPEDIENTE",PlantaDaTrilha.PlacaDaPortaDosFundos,.067f,PlantaDaTrilha.GuinadaDaPortaDosFundos);
-            var frestas=new GameObject("Frestas • porta dos fundos").transform;
-            frestas.SetParent(area,false);
-            for(int i=0;i<PlantaDaTrilha.Frestas.Length;i++)
-            {
-                var fresta=new GameObject("Fresta "+(i+1)).AddComponent<BoxCollider>();
-                fresta.transform.SetParent(frestas,false);
-                fresta.transform.position=PlantaDaTrilha.Frestas[i].center;
-                fresta.size=PlantaDaTrilha.Frestas[i].size;
-            }
             portaDeIda=PortaDePassagem("descompressão",PlantaDaTrilha.PortaDosFundosParaOAnexo,PlantaDaTrilha.GuinadaDaPortaDosFundosParaOAnexo,
-                PlantaDaTrilha.ChegadaNoAnexo,PlantaDaTrilha.GuinadaDeChegadaNoAnexo);
-            Sign("DESCOMPRESSÃO",PlantaDaTrilha.PlacaDaPortaDoAnexo,.09f,PlantaDaTrilha.GuinadaDaPlacaDaPortaDoAnexo);
+                PlantaDaTrilha.ChegadaNoAnexo,PlantaDaTrilha.GuinadaDeChegadaNoAnexo,avisaTrava:true);
+            // Coladas na parede (x 3,93), as placas ficam fixas; fixar na criação garante isso mesmo se a parede não for detectada.
+            Sign("SALA DE DESCOMPRESSÃO",PlantaDaTrilha.PlacaDaPortaDoAnexo,.09f,PlantaDaTrilha.GuinadaDaPlacaDaPortaDoAnexo).GetComponent<Placa>().viraParaQuemOlha=false;
+            // Acima do batente (que vai até 2,2 m), logo abaixo do nome da sala.
+            avisoDaPorta=Sign("Disponível ao fim do expediente",PlantaDaTrilha.PlacaDaPortaDoAnexo+Vector3.down*.16f,.06f,PlantaDaTrilha.GuinadaDaPlacaDaPortaDoAnexo);
+            avisoDaPorta.GetComponent<Placa>().viraParaQuemOlha=false;
+            avisoDaPorta.gameObject.SetActive(false);
+            ticks.Add(()=>{ if(avisoDaPorta.gameObject.activeSelf && Time.time>avisoAte) avisoDaPorta.gameObject.SetActive(false); });
+        }
+        /// <summary>Porta trancada clicada antes da hora: mostra o aviso por 3 s e não atravessa.</summary>
+        void AvisarPortaTravada()
+        {
+            avisoDaPorta.gameObject.SetActive(true);
+            avisoAte=Time.time+3f;
         }
 
-        /// <summary>Fim da trilha: abre a porta de vidro dos fundos, destranca as duas portas do anexo e liga o anexo.</summary>
+        /// <summary>Fim da trilha: destranca as duas portas do anexo e liga o anexo.</summary>
         public void LiberarDescompressao()
         {
             if(portaDosFundosAberta)return;
             portaDosFundosAberta=true;
-            portaDeVidro.Abrir();
-            placaDaPorta.text="DESCOMPRESSÃO   •   ENTRADA LIBERADA";
             portaDeIda.Liberada=true; portaDeVolta.Liberada=true;
+            avisoDaPorta.gameObject.SetActive(false); // porta destravada: o aviso "Disponível ao fim do expediente" não vale mais
             descompressao.gameObject.SetActive(true); Physics.SyncTransforms();
         }
 
@@ -391,7 +371,7 @@ namespace SebraeLab.Missions
         public EstadoDaTrilha Estado()
         {
             var cabeca=mission.playerHead.position;
-            var e=new EstadoDaTrilha{Gerente=mission.State,Etapa=etapas.Atual,CafeNaMao=coffeeCollected,PortaDosFundosAberta=portaDosFundosAberta,
+            var e=new EstadoDaTrilha{Gerente=mission.State,Etapa=etapas.Atual,CafeNaMao=coffeeCollected,DescompressaoLiberada=portaDosFundosAberta,TipoDoItem=(TipoDeItem)Mathf.Min(placed/2,2),
                 NoAnexo=PlantaDaTrilha.Anexo.Contains(new Vector3(cabeca.x,PlantaDaTrilha.Anexo.center.y,cabeca.z))};
             if(etapas.Em(EtapaExpediente.Organizacao) && placed<ItemCount)
             {
@@ -402,8 +382,8 @@ namespace SebraeLab.Missions
             return e;
         }
 
-        /// <summary>Seta de texto do HUD do PC, vazia quando o feixe está na vista.</summary>
-        public string SetaDoHud()=>feixe && feixe.gameObject.activeSelf && mission.playerHead ? GuiaDaTrilha.SetaDoHud(mission.playerHead.position,mission.playerHead.forward,feixe.transform.position) : "";
+        /// <summary>Seta de texto do HUD do PC, vazia quando o marcador está na vista.</summary>
+        public string SetaDoHud()=>marcador && marcador.gameObject.activeSelf && mission.playerHead ? GuiaDaTrilha.SetaDoHud(mission.playerHead.position,mission.playerHead.forward,marcador.Ponto) : "";
         readonly List<GameObject>[] destinations={new List<GameObject>(),new List<GameObject>(),new List<GameObject>()};
         string[] jobs={"Guarde os livros na estante","Alinhe as cadeiras nas marcas","Leve os notebooks às mesas"};
         void ShowDeliveryTargets(){
@@ -416,13 +396,13 @@ namespace SebraeLab.Missions
             switch(mission.State){
                 case ManagerMissionState.FindManager:return "1/5   •   Recepção\nAproxime-se do gerente e pressione F.";
                 case ManagerMissionState.Dialogue:return "1/5   •   Conversa\nPressione F para continuar e aceitar o estágio.";
-                case ManagerMissionState.FindRoom:return DoorOpen?"2/5   •   Sala 2\nAtravesse a porta para conhecer sua sala.":"2/5   •   Sala 2\nSiga a luz até a porta e clique na maçaneta.";
+                case ManagerMissionState.FindRoom:return DoorOpen?"2/5   •   Sala 2\nAtravesse a porta para conhecer sua sala.":"2/5   •   Sala 2\nSiga o marcador até a porta e clique nela.";
             }
             if(etapas.Em(EtapaExpediente.Mural))return confirm.activeSelf?"3/5   •   Mural\nLeia o painel e clique em Entendido.":"3/5   •   Mural\nSaia da sala e clique em Ler o mural.";
             if(etapas.Em(EtapaExpediente.Cafe) && coffeeCollected)return "4/5   •   Entregue o café na Sala 2\nMire no pires da mesa e clique para soltar.";
             if(etapas.Em(EtapaExpediente.Cafe))return "4/5   •   Copa\nPegue o copo na bancada com o clique esquerdo.";
-            if(etapas.Em(EtapaExpediente.Organizacao))return "5/5   •   "+jobs[placed/2]+"   "+(placed%2)+"/2\nPegue o objeto e solte na marca com o mesmo número.";
-            return "Expediente concluído\nA porta dos fundos abriu. Siga a luz até a descompressão.";
+            if(etapas.Em(EtapaExpediente.Organizacao))return "5/5   •   "+jobs[placed/2]+"   "+(placed%2)+"/2\nPegue o objeto e solte no lugar dele.";
+            return "Expediente concluído\nA porta da descompressão abriu. Siga o marcador até ela.";
         }
         void Delivery(string name,Vector3 p,Vector3 target,Vector3 size,Color color,int kind)
         {
@@ -432,10 +412,6 @@ namespace SebraeLab.Missions
             var marker=Shape("Destino • "+name,target-Vector3.up*(size.y/2-.005f),new Vector3(size.x+.08f,.012f,size.z+.08f),gold);marker.GetComponent<Collider>().enabled=false;
             int number=destinations[kind].Count+1;
             string itemLabel=name+" "+number;
-            var tag=Sign(itemLabel,p+Vector3.up*(size.y*.5f+.18f),.063f);
-            ticks.Add(()=>tag.transform.position=g.transform.position+Vector3.up*(size.y*.5f+.18f));
-            var destinationLabel=Sign((kind==0?"ESTANTE":kind==1?"LUGAR":"MESA")+" "+number+"   •   "+itemLabel,target+Vector3.up*.22f,.065f);
-            destinationLabel.transform.SetParent(marker.transform,true);
             assigned[g]=marker;
             destinations[kind].Add(marker);marker.SetActive(false);
             var grab=Grab(g);bool delivered=false;
@@ -448,16 +424,19 @@ namespace SebraeLab.Missions
                 Debug.Log($"Entrega {name}: {releasePosition} -> {target} (etapa {etapas.Atual})");
                 pending.Add(()=>{
                 if(delivered)return;
-                bool near=Vector3.Distance(releasePosition,target)<.45f;
+                bool near=Vector3.Distance(releasePosition,target)<PlantaDaTrilha.DistanciaDeEncaixe;
                 // Fora da etapa ou da ordem: só avisa se o jogador tentou entregar de fato (soltou perto da marca).
                 if(!etapas.Em(EtapaExpediente.Organizacao)){if(near)etapas.Exigir(EtapaExpediente.Organizacao);return;}
                 if(kind!=placed/2){if(near)etapas.Avisar(jobs[placed/2]+" primeiro.");return;}
-                var slot=near ? marker : null;
-                if(!slot){etapas.Avisar("Destino de "+itemLabel+": "+destinationLabel.text+". Mire na marca e solte.");return;}
-                delivered=true;itens[kind].Remove(g);tag.gameObject.SetActive(false);
+                // As marcas do tipo atual são iguais: vale a mais próxima ainda livre, não só a que o item trouxe de origem.
+                GameObject slot=null;float melhor=PlantaDaTrilha.DistanciaDeEncaixe;
+                foreach(var livre in destinations[kind]){float d=Vector3.Distance(releasePosition,livre.transform.position+Vector3.up*(size.y/2-.005f));if(d<melhor){melhor=d;slot=livre;}}
+                if(!slot){etapas.Avisar(itemLabel+": solte mais perto do lugar marcado.");return;}
+                delivered=true;itens[kind].Remove(g);
                 deliveryBody.isKinematic=true;
                 grab.enabled=false;
                 g.transform.SetPositionAndRotation(slot.transform.position+Vector3.up*(size.y/2),Quaternion.identity);
+                if(slot!=marker){foreach(var outro in itens[kind])if(assigned.TryGetValue(outro,out var dele)&&dele==slot)assigned[outro]=marker;}
                 destinations[kind].Remove(slot);slot.SetActive(false);
                 placed++;
                 if(placed==ItemCount){etapas.Concluir(EtapaExpediente.Organizacao);LiberarDescompressao();}
@@ -546,7 +525,7 @@ namespace SebraeLab.Missions
             Sign("VOLTAR AO PRÉDIO",PlantaDaTrilha.PlacaDeVoltaNoAnexo,.09f,PlantaDaTrilha.GuinadaDaPlacaDeVolta);
             Station("RECOMEÇAR O DIA",L(new Vector3(50,1,-6)),()=>UnityEngine.SceneManagement.SceneManager.LoadScene(gameObject.scene.name),guinada:guinada);
             area=trilha;
-            descompressao.gameObject.SetActive(false); // só aparece quando a porta dos fundos abre
+            descompressao.gameObject.SetActive(false); // só aparece quando a porta da descompressão destranca
         }
         GameObject ArcadeArrow(Transform holder)
         {
