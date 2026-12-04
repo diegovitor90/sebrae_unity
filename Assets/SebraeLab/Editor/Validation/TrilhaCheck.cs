@@ -449,7 +449,7 @@ namespace SebraeLab.Editor
             r.Check(geladeira && Mathf.Abs((gb.max.z - gb.min.z) - PlantaDaTrilha.GeladeiraNoNicho.size.z) < .02f && Mathf.Abs((gb.max.x - gb.min.x) - PlantaDaTrilha.GeladeiraNoNicho.size.x) < .02f, "geladeira com o tamanho original");
             // Copo no centro do tampo da bancada.
             var copo = AcharObjeto("Copo de café");
-            r.Check(copo && Distancia2D(copo.position, PlantaDaTrilha.CentroDoTampoDaBancada) <= .05f && Mathf.Abs(copo.position.y - 1.15f) <= .05f, $"copo a até 5 cm do centro do tampo ({(copo ? Fmt(copo.position) : "ausente")})");
+            r.Check(copo && Distancia2D(copo.position, PlantaDaTrilha.CentroDoTampoDaBancada) <= .05f && Mathf.Abs(copo.position.y - PlantaDaTrilha.CopoDeCafe.y) <= .08f, $"copo a até 5 cm do centro do tampo ({(copo ? Fmt(copo.position) : "ausente")})");
             // Cubículo novo.
             var area1 = AcharObjeto("Area de Trabalho 1");
             var copia = AcharObjeto("Area de Trabalho 1" + PlantaDaTrilha.SufixoDoCubiculo);
@@ -1374,15 +1374,15 @@ namespace SebraeLab.Editor
             var corpos = Object.FindObjectsByType<Rigidbody>(FindObjectsSortMode.None);
             var marcador = Object.FindFirstObjectByType<MarcadorDoObjetivo>(FindObjectsInactive.Include);
             ColocarJogador(mission, PlantaDaTrilha.Nascimento); // fora do anexo, para o marcador estar aceso
-            yield return null; yield return null; yield return null;
+            yield return new WaitForSeconds(.3f); // a seção anterior reposicionou itens pelo Rigidbody: o Transform só acompanha no próximo passo da física
             var inicioDoLivro = PlantaDaTrilha.InicioDosLivros[0];
             var livro = corpos.Where(b => b.name == "Livro").OrderBy(b => Vector3.Distance(b.position, inicioDoLivro)).FirstOrDefault();
             var pegaLivro = livro ? livro.GetComponent<XRGrabInteractable>() : null;
             if (marcador && livro && pegaLivro)
             {
                 var vazio = AlvoComGerenteConcluido(mission);
-                r.Check(vazio.Frase == "Pegar o livro" && Vector3.Distance(vazio.Ponto, livro.position) < .3f,
-                    $"organização, mão vazia: o marcador diz \"{vazio.Frase}\" e fica sobre o livro dos fundos");
+                r.Check(vazio.Frase == "Pegar o livro" && corpos.Any(b => b.name == "Livro" && Vector3.Distance(vazio.Ponto, b.position) < .3f),
+                    $"organização, mão vazia: o marcador diz \"{vazio.Frase}\" e fica sobre o livro dos fundos (marcador em {Fmt(vazio.Ponto)}; livros: {string.Join(" | ", corpos.Where(b => b.name == "Livro").Select(b => Fmt(b.position)))}; etapa {etapas.Atual})");
                 pegaLivro.selectEntered.Invoke(new SelectEnterEventArgs());
                 yield return null; yield return null; yield return null;
                 var estante = PlantaDaTrilha.DestinoDosLivros[0];

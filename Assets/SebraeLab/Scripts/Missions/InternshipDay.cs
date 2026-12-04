@@ -272,7 +272,7 @@ namespace SebraeLab.Missions
             return grab;
         }
         void ResetBody(Rigidbody rb,Vector3 p,Quaternion r)
-        {if(!rb.isKinematic){rb.linearVelocity=Vector3.zero;rb.angularVelocity=Vector3.zero;}rb.position=p;rb.rotation=r;rb.Sleep();}
+        {if(!rb.isKinematic){rb.linearVelocity=Vector3.zero;rb.angularVelocity=Vector3.zero;}rb.position=p;rb.rotation=r;rb.transform.SetPositionAndRotation(p,r);rb.Sleep();} // o Transform junto: um corpo dormindo só o atualizaria no próximo passo da física, e o marcador lê o Transform
         /// <summary>Mural na parede leste do corredor, placa do expediente e mesa de inovação sobre a Mesa Grande original.</summary>
         void MontarMural()
         {
