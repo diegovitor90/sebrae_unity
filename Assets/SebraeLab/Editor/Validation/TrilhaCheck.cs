@@ -232,7 +232,7 @@ namespace SebraeLab.Editor
             r.Check(Caminho(mission, fora, dentro, out var d), $"com a porta aberta, entra-se na Sala 2 ({d:0.#} m)");
             r.Check(PlantaDaTrilha.Sala2.Contains(mission.room.transform.position + Vector3.up), "a área de conclusão fica dentro da Sala A");
             var placa = AcharPlaca("SALA 2");
-            r.Check(placa && Mathf.Abs(Mathf.DeltaAngle(placa.eulerAngles.y, 270f)) < .5f, "placa SALA 2 lida por quem está no corredor");
+            r.Check(placa && Mathf.Abs(Mathf.DeltaAngle(Repouso(placa), 270f)) < .5f, "placa SALA 2 lida por quem está no corredor (guinada de repouso 270°)");
             r.Check(mission.routeMarkers.transform.childCount == 0 || mission.routeMarkers.GetComponentsInChildren<Renderer>().Length == 0,
                 "as marcas azuis da cena antiga saíram");
             porta.Toggle(); // volta fechada para as seções seguintes
@@ -244,8 +244,8 @@ namespace SebraeLab.Editor
             r.Secao("Mural e café");
             yield return null;
             var mural = AcharPlaca("MURAL DO CONHECIMENTO");
-            r.Check(mural && Vector3.Distance(mural.position, PlantaDaTrilha.Mural) < .05f && Mathf.Abs(Mathf.DeltaAngle(mural.eulerAngles.y, 90f)) < .5f,
-                "mural na parede leste, lido por quem olha para leste");
+            r.Check(mural && Vector3.Distance(mural.position, PlantaDaTrilha.Mural) < .05f && Mathf.Abs(Mathf.DeltaAngle(Repouso(mural), 90f)) < .5f,
+                "mural na parede leste, lido por quem olha para leste (guinada de repouso 90°)");
             r.Check(!GameObject.Find(PlantaDaTrilha.QuadroQueSai), "o quadro decorativo saiu do lugar do mural");
             var copo = GameObject.Find("Copo de café");
             r.Check(copo && PlantaDaTrilha.Copa.Contains(copo.transform.position), "copo de café na copa");
@@ -256,8 +256,10 @@ namespace SebraeLab.Editor
             var status = Object.FindObjectsByType<TextMesh>(FindObjectsInactive.Include, FindObjectsSortMode.None)
                 .FirstOrDefault(t => t.name == "Placa" && Vector3.Distance(t.transform.position, PlantaDaTrilha.PlacaDoExpediente) < .05f);
             r.Check(status, "placa do expediente na entrada do corredor");
-            r.Check(AcharPlaca("MESA DE INOVAÇÃO") && AcharObjeto("Cartilha de inovação") && AcharObjeto("Protótipo"),
-                "mesa de inovação sobre a Mesa Grande, com cartilha e protótipo");
+            r.Check(AcharObjeto("Cartilha de inovação") && AcharObjeto("Protótipo"), "cartilha e protótipo sobre a Mesa Grande");
+            // Placas que não são de objetivo saíram: a pessoa descobre o caminho pelo feixe e pela conversa, não por etiquetas.
+            foreach (var removida in TextosRemovidos)
+                r.Check(!ExistePlacaCom(removida), $"não há placa \"{removida}\"");
         }
 
         static IEnumerator Organizacao(ManagerMission mission, Relatorio r)
@@ -448,14 +450,14 @@ namespace SebraeLab.Editor
             r.Check(pista && pista.Pista && pista.Pista.transform.IsChildOf(raiz.transform), "a pista de boliche está dentro do anexo");
             var placas = Object.FindObjectsByType<TextMesh>(FindObjectsSortMode.None).Where(t => t.name == "Placa" && t.transform.IsChildOf(raiz.transform)).ToList();
             var volta = placas.FirstOrDefault(t => t.text == "VOLTAR AO PRÉDIO");
-            r.Check(volta && Mathf.Abs(Mathf.DeltaAngle(volta.transform.eulerAngles.y, PlantaDaTrilha.GuinadaDaPlacaDeVolta)) < .5f,
-                "a placa VOLTAR AO PRÉDIO fica sobre a porta, lida por quem olha para oeste");
+            r.Check(volta && Mathf.Abs(Mathf.DeltaAngle(Repouso(volta.transform), PlantaDaTrilha.GuinadaDaPlacaDeVolta)) < .5f,
+                "a placa VOLTAR AO PRÉDIO fica sobre a porta, lida por quem olha para oeste (guinada de repouso)");
             var dasAtividades = placas.Where(t => t != volta).ToList();
-            r.Check(dasAtividades.Count >= 5 && dasAtividades.All(t => Mathf.Abs(Mathf.DeltaAngle(t.transform.eulerAngles.y, PlantaDaTrilha.GuinadaDaDescompressao)) < .5f),
-                $"as {dasAtividades.Count} placas das atividades continuam a 90°");
+            r.Check(dasAtividades.Count >= 5 && dasAtividades.All(t => Mathf.Abs(Mathf.DeltaAngle(Repouso(t.transform), PlantaDaTrilha.GuinadaDaDescompressao)) < .5f),
+                $"as {dasAtividades.Count} placas das atividades têm guinada de repouso 90°");
             var placaDaPorta = AcharPlaca("DESCOMPRESSÃO");
-            r.Check(placaDaPorta && Mathf.Abs(Mathf.DeltaAngle(placaDaPorta.eulerAngles.y, PlantaDaTrilha.GuinadaDaPlacaDaPortaDoAnexo)) < .5f,
-                "a placa DESCOMPRESSÃO fica sobre a porta dos fundos, lida por quem olha para leste");
+            r.Check(placaDaPorta && Mathf.Abs(Mathf.DeltaAngle(Repouso(placaDaPorta), PlantaDaTrilha.GuinadaDaPlacaDaPortaDoAnexo)) < .5f,
+                "a placa DESCOMPRESSÃO fica sobre a porta dos fundos, lida por quem olha para leste (guinada de repouso)");
             r.Check(!Peca("SALA DE DESCOMPRESSÃO") && !Peca("VOLTAR AO PRÉDIO"), "os botões antigos de ida e volta saíram");
             r.Check(Peca("RECOMEÇAR O DIA"), "RECOMEÇAR O DIA continua no anexo");
 
@@ -751,6 +753,14 @@ namespace SebraeLab.Editor
                 : $"{falhas.Count} casos, por exemplo: {string.Join(" | ", falhas.Take(3))}");
             foreach (var f in falhas.Skip(3).Take(20)) r.Info(f);
             r.Info(atrasDeVidro.Count == 0 ? "nenhum painel visto através de vidro" : $"vistos através de vidro ({atrasDeVidro.Count}): {string.Join(" | ", atrasDeVidro.Take(40))}");
+
+            // Lista exata do que fica: só placas de objetivo (e as do anexo), nenhuma etiqueta de item ou de destino.
+            var textos = TextosDasPlacas();
+            r.Info($"{textos.Count} placas na cena: {string.Join(" | ", textos.Select(t => t.Replace('\n', ' ')).Distinct().Take(40))}");
+            foreach (var trecho in new[] { "SALA 2", "MURAL DO CONHECIMENTO", "SALA DE DESCOMPRESSÃO", "VOLTAR AO PRÉDIO", "BOLICHE", "ARCO" })
+                r.Check(textos.Any(t => t.Contains(trecho)), $"a placa \"{trecho}\" existe");
+            foreach (var proibido in TextosRemovidos.Concat(new[] { "Livro ", "Cadeira ", "Notebook " }))
+                r.Check(!textos.Any(t => t.Contains(proibido)), $"nenhuma placa contém \"{proibido}\"");
             }
             finally
             {
@@ -1026,6 +1036,18 @@ namespace SebraeLab.Editor
         /// <summary>Objeto da cena pelo nome exato, ativo ou não.</summary>
         static Transform AcharObjeto(string nome) =>
             Object.FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None).FirstOrDefault(t => t.name == nome);
+
+        /// <summary>Textos das placas que saíram (a de descompressão da porta dos fundos sai na etapa da porta de vidro).</summary>
+        static readonly string[] TextosRemovidos = { "PRIMEIRO DIA", "MESA DE INOVAÇÃO", "RETIRE O CAFÉ", "ENTREGUE NO PIRES", "ESTANTE", "SALA DE AULA" };
+
+        /// <summary>Texto de toda placa da cena, ativa ou não.</summary>
+        static List<string> TextosDasPlacas() =>
+            Object.FindObjectsByType<Placa>(FindObjectsInactive.Include, FindObjectsSortMode.None).Select(p => p.Frente.text).ToList();
+
+        static bool ExistePlacaCom(string trecho) => TextosDasPlacas().Any(t => t.Contains(trecho));
+
+        /// <summary>Guinada em que a placa foi criada. A placa gira para quem olha; o lado em que a parede a lê é o do repouso.</summary>
+        static float Repouso(Transform placa) => placa.GetComponent<Placa>().GuinadaDeRepouso;
 
         /// <summary>Placa (TextMesh raiz de uma Placa) pelo texto exato, ativa ou não.</summary>
         static Transform AcharPlaca(string texto) =>

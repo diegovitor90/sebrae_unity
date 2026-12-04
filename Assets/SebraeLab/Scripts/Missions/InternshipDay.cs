@@ -45,9 +45,9 @@ namespace SebraeLab.Missions
         public void Initialize(ManagerMission manager)
         {
             mission = manager;
+            Placa.Cabeca=mission.playerHead;
             if (!TryGetComponent(out etapas)) etapas = gameObject.AddComponent<MissionManager>();
             area = new GameObject("Missão Estágio • percurso").transform;
-            Sign("PRIMEIRO DIA\nProcure o gestor do espaço",new Vector3(3.9f,1.9f,7.4f),.067f,270f); // lida por quem nasce a leste, olhando para o gerente (−X)
             Music();
             // A trilha acontece dentro do prédio: as marcas azuis e a placa "SUA SALA" da cena saem (os objetos ficam, vazios).
             foreach(Transform mark in mission.routeMarkers.transform) Destroy(mark.gameObject);
@@ -299,7 +299,6 @@ namespace SebraeLab.Missions
             confirm.SetActive(false);
             status=Sign(etapas.Texto,PlantaDaTrilha.PlacaDoExpediente,.105f,PlantaDaTrilha.GuinadaDaPlacaDoExpediente);
             etapas.TextoMudou+=texto=>status.text=texto;
-            Sign("MESA DE INOVAÇÃO",PlantaDaTrilha.PlacaDaMesaDeInovacao,.07f,PlantaDaTrilha.GuinadaDaMesaDeInovacao);
             Grab(Shape("Cartilha de inovação",PlantaDaTrilha.Cartilha,new Vector3(.25f,.04f,.32f),gold));
             Grab(Shape("Protótipo",PlantaDaTrilha.Prototipo,Vector3.one*.25f,teal,PrimitiveType.Sphere));
         }
@@ -313,8 +312,6 @@ namespace SebraeLab.Missions
             coffeeSpot=Shape("Pires • café",saucer,new Vector3(.32f,.012f,.32f),gold,PrimitiveType.Cylinder);
             coffeeSpot.GetComponent<Collider>().enabled=false;
             assigned[coffee.gameObject]=coffeeSpot;
-            var coffeeLabel=Sign("CAFÉ   •   ENTREGUE NO PIRES",saucer+Vector3.up*.27f,.065f,180f); // lida por quem está diante da mesa, olhando para o sul
-            coffeeLabel.transform.SetParent(coffeeSpot.transform,true);
             coffeeSpot.SetActive(false);
             coffee.selectEntered.AddListener(e=>{if(etapas.Em(EtapaExpediente.Cafe))coffeeCollected=true;});
             var coffeeStart=coffee.transform.position;var coffeeRot=coffee.transform.rotation;
@@ -330,11 +327,9 @@ namespace SebraeLab.Missions
                     if(!etapas.Em(EtapaExpediente.Cafe))return;
                     coffee.enabled=false;
                     var rb=coffee.GetComponent<Rigidbody>();rb.isKinematic=true;rb.position=saucer+Vector3.up*.11f;
-                    coffeeLabel.gameObject.SetActive(false);
                     etapas.Concluir(EtapaExpediente.Cafe);ShowDeliveryTargets();
                 });
             });
-            Sign("COPA   •   RETIRE O CAFÉ",PlantaDaTrilha.PlacaDaCopa,.09f,PlantaDaTrilha.GuinadaDaPlacaDaCopa);
         }
 
         /// <summary>Sala de aula na Sala B: estante e duas mesas; os 6 itens começam dentro da própria sala.</summary>
@@ -342,14 +337,12 @@ namespace SebraeLab.Missions
         {
             var estante=Shape("Prateleira",PlantaDaTrilha.Estante,PlantaDaTrilha.TamanhoDaEstante,teal);
             estante.transform.rotation=Quaternion.Euler(0f,90f,0f); // comprimento ao longo da parede oeste
-            Sign("ESTANTE",PlantaDaTrilha.Estante+new Vector3(.4f,1.2f,0f),.075f,270f);
             foreach(var mesa in PlantaDaTrilha.Mesas)
             {
                 Shape("Mesa da sala de aula",mesa,PlantaDaTrilha.TamanhoDaMesa,teal);
                 Shape("Tela",new Vector3(mesa.x,1.31f,mesa.z-.27f),new Vector3(.53f,.32f,.035f),navy);
                 Shape("Pé de aço",new Vector3(mesa.x,1.04f,mesa.z-.27f),new Vector3(.07f,.24f,.09f),navy);
             }
-            Sign("SALA DE AULA",PlantaDaTrilha.PlacaSalaDeAula,.075f,PlantaDaTrilha.GuinadaDasPortasDoCorredor);
             for(int i=0;i<2;i++) Delivery("Livro",PlantaDaTrilha.InicioDosLivros[i],PlantaDaTrilha.DestinoDosLivros[i],new Vector3(.25f,.08f,.32f),gold,0);
             for(int i=0;i<2;i++) Delivery("Cadeira",PlantaDaTrilha.InicioDasCadeiras[i],PlantaDaTrilha.DestinoDasCadeiras[i],new Vector3(.46f,.5f,.45f),teal,1);
             for(int i=0;i<2;i++) Delivery("Notebook",PlantaDaTrilha.InicioDosNotebooks[i],PlantaDaTrilha.DestinoDosNotebooks[i],new Vector3(.4f,.025f,.28f),Color.gray,2);
@@ -432,10 +425,6 @@ namespace SebraeLab.Missions
             var marker=Shape("Destino • "+name,target-Vector3.up*(size.y/2-.005f),new Vector3(size.x+.08f,.012f,size.z+.08f),gold);marker.GetComponent<Collider>().enabled=false;
             int number=destinations[kind].Count+1;
             string itemLabel=name+" "+number;
-            var tag=Sign(itemLabel,p+Vector3.up*(size.y*.5f+.18f),.063f);
-            ticks.Add(()=>tag.transform.position=g.transform.position+Vector3.up*(size.y*.5f+.18f));
-            var destinationLabel=Sign((kind==0?"ESTANTE":kind==1?"LUGAR":"MESA")+" "+number+"   •   "+itemLabel,target+Vector3.up*.22f,.065f);
-            destinationLabel.transform.SetParent(marker.transform,true);
             assigned[g]=marker;
             destinations[kind].Add(marker);marker.SetActive(false);
             var grab=Grab(g);bool delivered=false;
@@ -453,8 +442,8 @@ namespace SebraeLab.Missions
                 if(!etapas.Em(EtapaExpediente.Organizacao)){if(near)etapas.Exigir(EtapaExpediente.Organizacao);return;}
                 if(kind!=placed/2){if(near)etapas.Avisar(jobs[placed/2]+" primeiro.");return;}
                 var slot=near ? marker : null;
-                if(!slot){etapas.Avisar("Destino de "+itemLabel+": "+destinationLabel.text+". Mire na marca e solte.");return;}
-                delivered=true;itens[kind].Remove(g);tag.gameObject.SetActive(false);
+                if(!slot){etapas.Avisar(itemLabel+": solte mais perto do lugar marcado.");return;}
+                delivered=true;itens[kind].Remove(g);
                 deliveryBody.isKinematic=true;
                 grab.enabled=false;
                 g.transform.SetPositionAndRotation(slot.transform.position+Vector3.up*(size.y/2),Quaternion.identity);

@@ -4,7 +4,7 @@ using UnityEngine.Rendering;
 namespace SebraeLab.Missions
 {
     /// <summary>
-    /// Placa de texto da missão: parada, dentro de uma caixa, legível dos dois lados e escondida por paredes.
+    /// Placa de texto da missão: dentro de uma caixa, girando para quem olha (até um limite), legível dos dois lados e escondida por paredes.
     /// A raiz é o TextMesh da frente, então quem cria a placa continua escrevendo em .text, ligando e desligando
     /// e mudando o pai como antes. Este componente copia o texto para o verso e ajusta a caixa ao texto.
     /// </summary>
@@ -37,6 +37,15 @@ namespace SebraeLab.Missions
 
         /// <summary>Tamanho mínimo do colisor de clique, se a placa tiver um BoxCollider (o mural do modo PC).</summary>
         public Vector3 colisorMinimo;
+
+        /// <summary>Cabeça de quem joga (câmera). Definida uma vez pelo InternshipDay; sem ela as placas ficam paradas.</summary>
+        public static Transform Cabeca;
+        /// <summary>Quanto a placa pode girar para cada lado a partir do ângulo em que nasceu, em graus.</summary>
+        public const float LimiteDoGiro = 75f;
+        /// <summary>Desligado nas cópias de teste do PlacasCheck e em placas que não devem acompanhar a cabeça.</summary>
+        public bool viraParaQuemOlha = true;
+        /// <summary>Guinada em que a placa foi criada (o lado em que a parede a lê).</summary>
+        public float GuinadaDeRepouso { get; private set; }
 
         MeshRenderer textoDaFrente;
         Bounds ultimaMedida;
@@ -121,6 +130,7 @@ namespace SebraeLab.Missions
             if (!Corpo) Corpo = Lamina(transform, "Corpo", "PlacaCorpo");
             var verso = transform.Find("Verso");
             Verso = verso ? verso.GetComponent<TextMesh>() : CriarVerso();
+            GuinadaDeRepouso = transform.eulerAngles.y;
             Ajustar(MedirTexto(), Frente.text);
         }
 
@@ -144,6 +154,7 @@ namespace SebraeLab.Missions
 
         void LateUpdate()
         {
+            if (viraParaQuemOlha && Cabeca) Virar();
             // A cada quadro só se mede o texto (sem lixo); ler TextMesh.text cria uma string nova a cada leitura.
             var medida = MedirTexto();
             if (medida != ultimaMedida) Sincronizar(medida, Frente.text); // o tamanho mudou: a caixa reage na hora
@@ -169,6 +180,17 @@ namespace SebraeLab.Missions
             }
         }
 
+        /// <summary>Gira só em torno do eixo vertical, com a frente (+Z) para longe da cabeça, até o limite do repouso.</summary>
+        void Virar()
+        {
+            var longe = transform.position - Cabeca.position;
+            longe.y = 0f;
+            if (longe.sqrMagnitude < 1e-4f) return;
+            float desejada = Quaternion.LookRotation(longe).eulerAngles.y;
+            float desvio = Mathf.Clamp(Mathf.DeltaAngle(GuinadaDeRepouso, desejada), -LimiteDoGiro, LimiteDoGiro);
+            transform.rotation = Quaternion.Euler(0f, GuinadaDeRepouso + desvio, 0f);
+        }
+
         void OnEnable()
         {
             // Quem estava desligado pode ter perdido mudanças de texto: confere já no primeiro quadro.
@@ -182,14 +204,8 @@ namespace SebraeLab.Missions
             Ajustar(medida, texto);
         }
 
-        /// <summary>Caixa do texto da frente no espaço da raiz (exata para rotações em múltiplos de 90°).</summary>
-        Bounds MedirTexto()
-        {
-            var mundo = textoDaFrente.bounds;
-            var tamanho = transform.InverseTransformVector(mundo.size);
-            return new Bounds(transform.InverseTransformPoint(mundo.center),
-                new Vector3(Mathf.Abs(tamanho.x), Mathf.Abs(tamanho.y), Mathf.Abs(tamanho.z)));
-        }
+        /// <summary>Caixa do texto da frente no espaço da raiz: exata em qualquer ângulo e sem lixo.</summary>
+        Bounds MedirTexto() => textoDaFrente.localBounds;
 
         void Ajustar(Bounds medida, string texto)
         {

@@ -69,14 +69,10 @@ namespace SebraeLab.Missions
         // ---------------------------------------------------------------- Copa
         public static readonly Bounds Copa = new Bounds(new Vector3(-2.75f, 1.4f, -1f), new Vector3(5.5f, 2.8f, 4f));
         public static readonly Vector3 CopoDeCafe = new Vector3(-2.6f, 1.15f, -.95f);
-        public static readonly Vector3 PlacaDaCopa = new Vector3(-2.96f, 1.8f, -1f);
-        public const float GuinadaDaPlacaDaCopa = 0f;
 
         // ---------------------------------------------------------------- Mesa de inovação (sobre a Mesa Grande original)
         public static readonly Vector3 Cartilha = new Vector3(3.25f, .57f, .16f);
         public static readonly Vector3 Prototipo = new Vector3(3.4f, .68f, -.58f);
-        public static readonly Vector3 PlacaDaMesaDeInovacao = new Vector3(3.36f, 1.3f, -.21f);
-        public const float GuinadaDaMesaDeInovacao = 90f;
 
         // ---------------------------------------------------------------- Sala de aula (Sala B do prédio)
         public static readonly Bounds SalaDeAula = new Bounds(new Vector3(-2.625f, 1.4f, -7.5f), new Vector3(5.75f, 2.8f, 2.1f));
@@ -85,7 +81,6 @@ namespace SebraeLab.Missions
         public static readonly Vector3 TamanhoDaEstante = new Vector3(1.45f, 1.1f, .65f);
         public static readonly Vector3[] Mesas = { new Vector3(-3.7f, .45f, -8.15f), new Vector3(-2.05f, .45f, -8.15f) };
         public static readonly Vector3 TamanhoDaMesa = new Vector3(1.45f, .9f, .7f);
-        public static readonly Vector3 PlacaSalaDeAula = new Vector3(.9f, 2.45f, -8.1f);
         public static readonly Vector3[] InicioDosLivros = { new Vector3(-3.7f, .94f, -8.15f), new Vector3(-2.05f, .94f, -8.15f) };
         public static readonly Vector3[] DestinoDosLivros = { new Vector3(-5.15f, 1.14f, -7.1f), new Vector3(-5.15f, 1.14f, -7.8f) };
         /// <summary>Logo depois da porta, encostadas na divisória: sobra cerca de 1 m entre elas e a parede do corredor.</summary>
