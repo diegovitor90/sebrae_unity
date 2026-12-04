@@ -46,6 +46,15 @@ namespace SebraeLab.Missions
         public bool viraParaQuemOlha = true;
         /// <summary>Guinada em que a placa foi criada (o lado em que a parede a lê).</summary>
         public float GuinadaDeRepouso { get; private set; }
+        /// <summary>
+        /// Verdadeiro quando há um colisor a até <see cref="AlcanceDaParede"/> atrás da placa (lado +Z local, o do corpo).
+        /// Placa colada numa parede fica fixa: girar enfiaria metade dela na parede. Decidido no primeiro Start.
+        /// </summary>
+        public bool ColadaEmParede { get; private set; }
+        /// <summary>Distância, em metros, atrás da placa em que um colisor a prende à parede.</summary>
+        public const float AlcanceDaParede = .25f;
+
+        bool paredeConferida;
 
         MeshRenderer textoDaFrente;
         Bounds ultimaMedida;
@@ -150,6 +159,24 @@ namespace SebraeLab.Missions
             texto.color = Frente.color;
             texto.text = Frente.text;
             return texto;
+        }
+
+        void Start()
+        {
+            // Start roda depois do Awake e, em placa que nasce desligada (o anexo), só quando ela liga pela primeira vez:
+            // as paredes e os colisores já existem.
+            if (paredeConferida) return;
+            paredeConferida = true;
+            ColadaEmParede = HaParedeAtras();
+            if (ColadaEmParede) viraParaQuemOlha = false;
+        }
+
+        bool HaParedeAtras()
+        {
+            Physics.SyncTransforms();
+            foreach (var batida in Physics.RaycastAll(transform.position, Quaternion.Euler(0f, GuinadaDeRepouso, 0f) * Vector3.forward, AlcanceDaParede, ~0, QueryTriggerInteraction.Ignore))
+                if (!batida.collider.transform.IsChildOf(transform)) return true; // o colisor do mural, na própria placa, não conta
+            return false;
         }
 
         void LateUpdate()

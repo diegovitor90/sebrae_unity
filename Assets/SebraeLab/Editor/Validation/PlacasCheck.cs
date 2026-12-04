@@ -156,18 +156,34 @@ namespace SebraeLab.Editor
                 .Select(b => b.GetComponentInParent<Canvas>(true).transform).Distinct().ToList();
             r.Check(placas.Count > 0 && botoes.Count > 0, $"{placas.Count} placas e {botoes.Count} botões na cena (inativos incluídos)");
 
-            // Cada placa viva olha para a cabeça: a frente (+Z) aponta para longe dela, só em torno do eixo vertical.
+            // Placa solta olha para a cabeça: a frente (+Z) aponta para longe dela, só em torno do eixo vertical.
+            // Placa colada numa parede (ColadaEmParede) fica fixa na guinada de repouso: girar a enfiaria na parede.
             var cabeca = Placa.Cabeca;
             r.Check(cabeca, "Placa.Cabeca está definida (ligada pelo InternshipDay)");
-            int girando = 0, inclinadas = 0, passaram = 0;
+            int girando = 0, inclinadas = 0, passaram = 0, coladas = 0, coladasDesviadas = 0, coladasGirando = 0;
+            var nomesDasColadas = new System.Collections.Generic.List<string>();
+            var nomesDasSoltas = new System.Collections.Generic.List<string>();
             foreach (var placa in Object.FindObjectsByType<Placa>(FindObjectsSortMode.None))
             {
-                if (!placa.viraParaQuemOlha || !placa.gameObject.activeInHierarchy) continue;
-                girando++;
-                if (Mathf.Abs(placa.transform.eulerAngles.x) > .01f && Mathf.Abs(Mathf.DeltaAngle(placa.transform.eulerAngles.x, 0f)) > .01f) inclinadas++;
-                if (Mathf.Abs(Mathf.DeltaAngle(placa.transform.eulerAngles.y, placa.GuinadaDeRepouso)) > Placa.LimiteDoGiro + .5f) passaram++;
+                if (!placa.gameObject.activeInHierarchy) continue;
+                float desvio = Mathf.Abs(Mathf.DeltaAngle(placa.transform.eulerAngles.y, placa.GuinadaDeRepouso));
+                if (placa.ColadaEmParede)
+                {
+                    coladas++;
+                    nomesDasColadas.Add(placa.Frente.text.Replace('\n', ' '));
+                    if (desvio > .01f) coladasDesviadas++;
+                    if (placa.viraParaQuemOlha) coladasGirando++;
+                }
+                else if (placa.viraParaQuemOlha) { girando++; nomesDasSoltas.Add(placa.Frente.text.Replace('\n', ' ')); }
+                if (Mathf.Abs(Mathf.DeltaAngle(placa.transform.eulerAngles.x, 0f)) > .01f) inclinadas++;
+                if (desvio > Placa.LimiteDoGiro + .5f) passaram++;
             }
-            r.Check(girando > 0, $"há placas que viram para quem olha ({girando})");
+            r.Info($"coladas em parede (fixas): {string.Join(" | ", nomesDasColadas)}");
+            r.Info($"soltas (giram): {string.Join(" | ", nomesDasSoltas)}");
+            r.Check(coladas > 0, $"há placas coladas em parede ({coladas})");
+            r.Check(coladasGirando == 0, $"nenhuma placa colada em parede tem o giro ligado ({coladasGirando})");
+            r.Check(coladasDesviadas == 0, $"nenhuma placa colada em parede sai da guinada de repouso ({coladasDesviadas} desviadas)");
+            r.Check(girando > 0, $"há placas soltas que viram para quem olha ({girando})");
             r.Check(inclinadas == 0, "nenhuma placa se inclina: o giro é só em torno do eixo vertical");
             r.Check(passaram == 0, $"nenhuma placa passa de {Placa.LimiteDoGiro}° do ângulo de repouso");
 
@@ -182,43 +198,79 @@ namespace SebraeLab.Editor
         }
 
         /// <summary>
-        /// A cabeça vai para a frente de SALA 2 (lida do corredor) e a placa tem de olhar para ela; do outro lado da parede,
-        /// o giro tem de parar no limite, sem passar do ângulo de repouso mais 75°.
+        /// Placa colada em parede (o mural) não gira, de nenhum lado. Placa solta (uma real do anexo ou, se não houver,
+        /// uma criada longe da cena e sem parede atrás) olha para a cabeça e, do outro lado da parede, para no limite de giro.
         /// </summary>
         static IEnumerator GiroDeFrente(ManagerMission mission, Relatorio r)
         {
             r.Secao("Giro de frente");
-            var placa = Object.FindObjectsByType<Placa>(FindObjectsSortMode.None)
-                .FirstOrDefault(p => p.gameObject.activeInHierarchy && p.Frente.text == TextoDeReferencia);
-            r.Check(placa, $"placa \"{TextoDeReferencia}\" ativa na cena");
             var cabeca = mission.playerHead;
-            if (!placa || !cabeca) yield break;
-            r.Check(placa.viraParaQuemOlha, "a placa de referência vira para quem olha");
             var posicao = cabeca.position;
             var rotacao = cabeca.rotation;
-            var frenteDeRepouso = Quaternion.Euler(0f, placa.GuinadaDeRepouso, 0f) * Vector3.forward;
-            var altura = new Vector3(0f, cabeca.position.y - placa.transform.position.y, 0f);
 
-            // 1,5 m para o lado da leitura, em ângulo de 40° com o eixo: dentro do limite, a placa tem de acompanhar.
-            var lado = Quaternion.Euler(0f, 40f, 0f) * -frenteDeRepouso;
-            cabeca.position = placa.transform.position + lado * 1.5f + altura;
-            yield return null;
-            yield return null;
-            var deLonge = placa.transform.position - cabeca.position;
-            deLonge.y = 0f;
-            float alinhamento = Vector3.Dot(placa.transform.forward, deLonge.normalized);
-            r.Check(alinhamento > .9f, $"a frente da placa aponta para longe da cabeça (alinhamento {alinhamento:0.###})");
-
-            // Do outro lado da parede, a 1,5 m: o desejado está a 180°, e o giro para no limite.
-            cabeca.position = placa.transform.position + frenteDeRepouso * 1.5f + altura;
-            yield return null;
-            yield return null;
-            float desvio = Mathf.Abs(Mathf.DeltaAngle(placa.transform.eulerAngles.y, placa.GuinadaDeRepouso));
-            r.Check(desvio <= Placa.LimiteDoGiro + .5f, $"atrás da parede, o giro não passa do limite ({desvio:0.#}° do repouso, limite {Placa.LimiteDoGiro}°)");
-            r.Check(desvio >= Placa.LimiteDoGiro - .5f, $"atrás da parede, o giro chega ao limite ({desvio:0.#}°)");
-
-            // A cabeça volta ao lugar de antes.
+            // 1. Colada em parede: fica parada com a cabeça em qualquer lado.
+            // O mural tem um BoxCollider na própria placa: a detecção tem de achar a parede atrás dele mesmo assim.
+            var fixa = Object.FindObjectsByType<Placa>(FindObjectsSortMode.None)
+                .FirstOrDefault(p => p.gameObject.activeInHierarchy && p.Frente.text == "MURAL DO CONHECIMENTO");
+            r.Check(fixa, "placa \"MURAL DO CONHECIMENTO\" ativa na cena");
+            if (fixa)
+            {
+                r.Check(fixa.ColadaEmParede && !fixa.viraParaQuemOlha, "o mural é detectado como colado em parede (apesar do próprio colisor) e fica sem giro");
+                var frenteDaFixa = Quaternion.Euler(0f, fixa.GuinadaDeRepouso, 0f) * Vector3.forward;
+                var alturaDaFixa = new Vector3(0f, cabeca.position.y - fixa.transform.position.y, 0f);
+                float maior = 0f;
+                foreach (var graus in new[] { 40f, 90f, 180f })
+                {
+                    cabeca.position = fixa.transform.position + Quaternion.Euler(0f, graus, 0f) * -frenteDaFixa * 1.5f + alturaDaFixa;
+                    yield return null;
+                    yield return null;
+                    maior = Mathf.Max(maior, Mathf.Abs(Mathf.DeltaAngle(fixa.transform.eulerAngles.y, fixa.GuinadaDeRepouso)));
+                }
+                r.Check(maior < .01f, $"com a cabeça em três lados, o mural não sai da guinada de repouso (maior desvio {maior:0.##}°)");
+            }
             cabeca.SetPositionAndRotation(posicao, rotacao);
+            yield return null;
+
+            // 2. Solta: olha para a cabeça e para no limite.
+            var solta = Object.FindObjectsByType<Placa>(FindObjectsSortMode.None)
+                .FirstOrDefault(p => p.gameObject.activeInHierarchy && p.viraParaQuemOlha && !p.ColadaEmParede);
+            GameObject teste = null;
+            if (!solta)
+            {
+                var texto = Placa.Criar("PLACA SOLTA DE TESTE", LugarDoTeste + Vector3.up * 4f, .09f, null, 270f);
+                teste = texto.gameObject;
+                yield return null;
+                yield return null; // o Start da placa confere a parede atrás
+                solta = teste.GetComponent<Placa>();
+                r.Info("nenhuma placa solta ativa na cena: usada uma placa de teste longe de qualquer parede");
+            }
+            else r.Info($"placa solta usada: \"{solta.Frente.text.Replace('\n', ' ')}\"");
+            r.Check(solta && !solta.ColadaEmParede && solta.viraParaQuemOlha, "a placa solta não está colada em parede e vira para quem olha");
+            if (solta)
+            {
+                var frenteDeRepouso = Quaternion.Euler(0f, solta.GuinadaDeRepouso, 0f) * Vector3.forward;
+                var altura = new Vector3(0f, cabeca.position.y - solta.transform.position.y, 0f);
+
+                // 1,5 m para o lado da leitura, a 40° do eixo: dentro do limite, a placa tem de acompanhar.
+                var lado = Quaternion.Euler(0f, 40f, 0f) * -frenteDeRepouso;
+                cabeca.position = solta.transform.position + lado * 1.5f + altura;
+                yield return null;
+                yield return null;
+                var deLonge = solta.transform.position - cabeca.position;
+                deLonge.y = 0f;
+                float alinhamento = Vector3.Dot(solta.transform.forward, deLonge.normalized);
+                r.Check(alinhamento > .9f, $"a frente da placa solta aponta para longe da cabeça (alinhamento {alinhamento:0.###})");
+
+                // Do outro lado, a 1,5 m: o desejado está a 180° e o giro para no limite.
+                cabeca.position = solta.transform.position + frenteDeRepouso * 1.5f + altura;
+                yield return null;
+                yield return null;
+                float desvio = Mathf.Abs(Mathf.DeltaAngle(solta.transform.eulerAngles.y, solta.GuinadaDeRepouso));
+                r.Check(desvio <= Placa.LimiteDoGiro + .5f, $"do outro lado, o giro não passa do limite ({desvio:0.#}° do repouso, limite {Placa.LimiteDoGiro}°)");
+                r.Check(desvio >= Placa.LimiteDoGiro - .5f, $"do outro lado, o giro chega ao limite ({desvio:0.#}°)");
+            }
+            cabeca.SetPositionAndRotation(posicao, rotacao);
+            if (teste) Object.Destroy(teste);
             yield return null;
         }
 
