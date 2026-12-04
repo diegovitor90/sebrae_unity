@@ -35,6 +35,8 @@ namespace SebraeLab.Editor
             PosicionarMesaDoGerente();
             MontarFachada();
             RemoverDivisoriaDaSala2();
+            MoverGeladeira();
+            MontarCubiculo();
             var vidro = Achar(PlantaDaTrilha.NomeDaPortaDeVidro).gameObject;
             GameObjectUtility.SetStaticEditorFlags(vidro, 0); // estática, ela não desliza em Play (lote estático)
             EditorSceneManager.MarkSceneDirty(cena);
@@ -76,6 +78,49 @@ namespace SebraeLab.Editor
             var piso = colisores.FirstOrDefault(c => c.name == PlantaDaTrilha.NomeDoPisoCaminhavel);
             if (!piso) throw new InvalidOperationException("Piso caminhável ausente na cena: " + PlantaDaTrilha.NomeDoPisoCaminhavel);
             DivisoriaDaSala2.Aplicar(visivel, paredes, piso);
+        }
+
+        /// <summary>Põe a geladeira no nicho da copa: caixa centrada em z −2,385 e o fundo encostado na face da parede oeste (x −5,66). Pode ser rodado de novo.</summary>
+        static void MoverGeladeira()
+        {
+            var g = Achar("Geladeira");
+            var caixa = LimitesDoObjeto(g.gameObject);
+            g.position += new Vector3(PlantaDaTrilha.FaceOesteDoNicho - caixa.min.x, 0f, PlantaDaTrilha.CentroDoNichoEmZ - caixa.center.z); // a caixa, não o pivô
+            Physics.SyncTransforms();
+        }
+
+        static Bounds LimitesDoObjeto(GameObject o)
+        {
+            var rs = o.GetComponentsInChildren<Renderer>();
+            var b = rs[0].bounds;
+            foreach (var r in rs) b.Encapsulate(r.bounds);
+            return b;
+        }
+
+        /// <summary>
+        /// Desliga o cubículo pequeno da Sala 2 e põe uma cópia do cubículo da recepção (Area de Trabalho 1, Cube.012, .013 e .014)
+        /// centrada em (0,0175; −1,955), com as mesmas distâncias entre as peças e a mesma orientação. A malha tem parede completa
+        /// ao norte, ao sul e a oeste e só uma fresta a leste (medido: faces externas 3,11, 3,11, 3,71 e 0,41 m²): a abertura é para
+        /// leste, longe da parede da Sala 2 (ao sul do cubículo), então a cópia não gira.
+        /// Pode ser rodado de novo: apaga as cópias da rodada anterior antes de copiar.
+        /// </summary>
+        static void MontarCubiculo()
+        {
+            foreach (var nome in new[] { "Area de Trabalho 2", "Cube.005", "Cube.018", "Cube.026" }) Achar(nome).gameObject.SetActive(false);
+            // Apaga cópias de uma rodada anterior (antes de achar os originais, para que Achar nunca devolva uma cópia).
+            foreach (var antiga in Object.FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None)
+                         .Where(t => t.name.EndsWith(PlantaDaTrilha.SufixoDoCubiculo)).ToList()) Object.DestroyImmediate(antiga.gameObject);
+            var originais = new[] { "Area de Trabalho 1", "Cube.012", "Cube.013", "Cube.014" }.Select(n => Achar(n)).ToArray();
+            var caixa = LimitesDoObjeto(originais[0].gameObject);
+            var deslocamento = new Vector3(PlantaDaTrilha.CentroDoCubiculoNovo.x - caixa.center.x, 0f, PlantaDaTrilha.CentroDoCubiculoNovo.z - caixa.center.z);
+            foreach (var o in originais)
+            {
+                var copia = Object.Instantiate(o.gameObject, o.parent);
+                copia.name = o.name + PlantaDaTrilha.SufixoDoCubiculo;
+                copia.transform.position += deslocamento;
+                copia.SetActive(true);
+            }
+            Physics.SyncTransforms();
         }
 
         /// <summary>Põe uma placa ou caixa no lugar e a vira para ser lida por quem chega à parada do gerente.</summary>

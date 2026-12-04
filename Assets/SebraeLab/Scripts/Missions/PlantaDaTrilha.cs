@@ -80,7 +80,17 @@ namespace SebraeLab.Missions
 
         // ---------------------------------------------------------------- Copa
         public static readonly Bounds Copa = new Bounds(new Vector3(-2.75f, 1.4f, -1f), new Vector3(5.5f, 2.8f, 4f));
-        public static readonly Vector3 CopoDeCafe = new Vector3(-2.6f, 1.15f, -.95f);
+        public static readonly Vector3 CopoDeCafe = new Vector3(-3.24f, 1.15f, -1.05f);
+        /// <summary>Centro do tampo plano da bancada (y 1,10), de onde sai o café: x −3,899..−2,573, z −1,257..−0,848.</summary>
+        public static readonly Vector3 CentroDoTampoDaBancada = new Vector3(-3.236f, 1.10f, -1.0525f);
+        /// <summary>Nicho da copa na parede oeste: z −2,88..−1,89, fundo em x −5,77 e face da parede em x −5,66.</summary>
+        public const float FaceOesteDoNicho = -5.66f, CentroDoNichoEmZ = -2.385f, NichoZMin = -2.88f, NichoZMax = -1.89f;
+        /// <summary>Geladeira no nicho: caixa de 0,624 x 0,724 m, com o fundo encostado na face da parede.</summary>
+        public static readonly Bounds GeladeiraNoNicho = new Bounds(new Vector3(FaceOesteDoNicho + .312f, .861f, CentroDoNichoEmZ), new Vector3(.624f, 1.722f, .724f));
+        /// <summary>Centro do cubículo novo da Sala 2 (cópia da Area de Trabalho 1) e o tamanho dele no chão: 1,555 x 1,853 m.</summary>
+        public static readonly Vector3 CentroDoCubiculoNovo = new Vector3(.0175f, 0f, -1.955f);
+        public static readonly Bounds CuboDoCubiculo = new Bounds(new Vector3(.0175f, 1f, -1.955f), new Vector3(1.555f, 2f, 1.853f));
+        public const string SufixoDoCubiculo = " (cubículo da Sala 2)";
 
         // ---------------------------------------------------------------- Mesa de inovação (sobre a Mesa Grande original)
         public static readonly Vector3 Cartilha = new Vector3(3.25f, .57f, .16f);
@@ -159,7 +169,7 @@ namespace SebraeLab.Missions
         public static readonly Vector3 ParadaDoGerente = new Vector3(5.497f, 0f, 6.612f); // diante da mesa, no eixo do gerente, a 1,8 m dele: dentro dos 4 m de conversationDistance
         public static readonly Vector3 ParadaDaPortaDaSala2 = new Vector3(1.4f, 0f, -4f);
         public static readonly Vector3 ParadaDoMural = new Vector3(2.6f, 0f, -2.03f);
-        public static readonly Vector3 ParadaDaBancada = new Vector3(-2.96f, 0f, -1.9f);
+        public static readonly Vector3 ParadaDaBancada = new Vector3(-3.24f, 0f, -1.9f);
         public static readonly Vector3 ParadaDoPires = new Vector3(-2.2f, 0f, -4.45f);
         public static readonly Vector3 ParadaDaPortaDosFundos = new Vector3(1.79f, 0f, -8.3f);
         public static readonly Vector3 ParadaDaPortaDoAnexo = new Vector3(2.9f, 0f, -12.5f);

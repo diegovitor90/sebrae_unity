@@ -337,6 +337,29 @@ namespace SebraeLab.Editor
             var malhaColisao = AssetDatabase.LoadAssetAtPath<Mesh>(DivisoriaDaSala2.Caminho("ArchitectureCollision"));
             r.Check(colisor && malhaColisao, "a malha ArchitectureCollision_SemDivisoria existe e o objeto da colisão está na cena");
             if (colisor && malhaColisao) ConferirRemendos(r, "colisão das paredes", malhaColisao, colisor.transform, caixa, 2, 2, 0);
+            // Geladeira no nicho: caixa inteira dentro de z −2,88..−1,89 e com o fundo a até 2 cm da face da parede (x −5,66).
+            var geladeira = Object.FindObjectsByType<Transform>(FindObjectsSortMode.None).FirstOrDefault(t => t.name == "Geladeira");
+            var gb = geladeira ? Limites(geladeira.gameObject) : default;
+            r.Check(geladeira && gb.min.z >= PlantaDaTrilha.NichoZMin - .005f && gb.max.z <= PlantaDaTrilha.NichoZMax + .005f, $"geladeira dentro do nicho em z ({(geladeira ? $"{gb.min.z:0.###} a {gb.max.z:0.###}" : "ausente")})");
+            r.Check(geladeira && Mathf.Abs(gb.min.x - PlantaDaTrilha.FaceOesteDoNicho) <= .02f, $"fundo da geladeira a até 2 cm da parede ({(geladeira ? gb.min.x.ToString("0.###") : "-")})");
+            r.Check(geladeira && Mathf.Abs((gb.max.z - gb.min.z) - PlantaDaTrilha.GeladeiraNoNicho.size.z) < .02f && Mathf.Abs((gb.max.x - gb.min.x) - PlantaDaTrilha.GeladeiraNoNicho.size.x) < .02f, "geladeira com o tamanho original");
+            // Copo no centro do tampo da bancada.
+            var copo = AcharObjeto("Copo de café");
+            r.Check(copo && Distancia2D(copo.position, PlantaDaTrilha.CentroDoTampoDaBancada) <= .05f && Mathf.Abs(copo.position.y - 1.15f) <= .05f, $"copo a até 5 cm do centro do tampo ({(copo ? Fmt(copo.position) : "ausente")})");
+            // Cubículo novo.
+            var area1 = AcharObjeto("Area de Trabalho 1");
+            var copia = AcharObjeto("Area de Trabalho 1" + PlantaDaTrilha.SufixoDoCubiculo);
+            r.Check(copia && area1, "a cópia do cubículo existe");
+            if (copia && area1)
+            {
+                var b1 = Limites(area1.gameObject); var b2 = Limites(copia.gameObject);
+                r.Check(Mathf.Abs(b1.size.x - b2.size.x) < .01f && Mathf.Abs(b1.size.z - b2.size.z) < .01f, $"cubículo novo do tamanho do original ({b2.size.x:0.##} x {b2.size.z:0.##})");
+                r.Check(Mathf.Abs(b2.center.z - PlantaDaTrilha.CentroDoCubiculoNovo.z) < .03f && Mathf.Abs(b2.center.x - PlantaDaTrilha.CentroDoCubiculoNovo.x) < .03f, $"centro do cubículo novo em (0,02; −1,955) ({b2.center.x:0.##}; {b2.center.z:0.##})");
+                r.Check(b2.min.z - -3.42f >= .25f, $"a pelo menos 25 cm da parede norte da Sala 2 ({b2.min.z - -3.42f:0.##} m)");
+            }
+            r.Check(Object.FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None).Count(t => t.name == "Area de Trabalho 1" + PlantaDaTrilha.SufixoDoCubiculo) == 1, "uma só cópia do cubículo (sem duplicata de rodada anterior)");
+            foreach (var nome in new[] { "Area de Trabalho 2", "Cube.005", "Cube.018", "Cube.026" })
+                r.Check(!AcharObjetoAtivo(nome), $"{nome} está desligado");
         }
 
         /// <summary>
@@ -1268,6 +1291,9 @@ namespace SebraeLab.Editor
             comprimento = 0f;
             return false;
         }
+
+        static bool AcharObjetoAtivo(string nome) =>
+            Object.FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None).Any(t => t.name == nome && t.gameObject.activeInHierarchy);
 
         /// <summary>Objeto da cena pelo nome exato, ativo ou não.</summary>
         static Transform AcharObjeto(string nome) =>
