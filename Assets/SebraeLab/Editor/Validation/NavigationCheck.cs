@@ -156,8 +156,8 @@ namespace SebraeLab.Editor
             var pc = mission.playerRoot ? mission.playerRoot.GetComponent<CharacterController>() : null;
             if (pc && pc != rig) pc.enabled = false; // o corpo do modo PC não pode bloquear o teste
 
-            var porta = Object.FindFirstObjectByType<HandDoor>();
-            if (porta && !porta.IsOpen) { porta.Toggle(); yield return new WaitForSeconds(1f); }
+            var porta = Object.FindFirstObjectByType<PortaDeslizante>();
+            if (porta && !porta.Aberta) { porta.Alternar(); yield return new WaitForSeconds(PortaDeslizante.Duracao + .2f); }
 
             var corpo = new GameObject("Corpo de teste (rig VR)").AddComponent<CharacterController>();
             corpo.radius = rig.radius; corpo.stepOffset = rig.stepOffset; corpo.slopeLimit = rig.slopeLimit; corpo.skinWidth = rig.skinWidth;

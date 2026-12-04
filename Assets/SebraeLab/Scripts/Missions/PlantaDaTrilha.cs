@@ -38,17 +38,18 @@ namespace SebraeLab.Missions
 
         // ---------------------------------------------------------------- Sala 2 (Sala A do prédio)
         public static readonly Bounds Sala2 = new Bounds(new Vector3(-2.625f, 1.4f, -4.625f), new Vector3(5.75f, 2.8f, 2.35f));
-        /// <summary>Dobradiça: ponta norte do vão de cerca de 0,8 m na parede do corredor.</summary>
-        public static readonly Vector3 Dobradica = new Vector3(.62f, 0f, -3.6f);
-        /// <summary>Com 90°, a porta fechada vai da dobradiça para o sul; abrindo, gira para dentro da Sala A.</summary>
-        public const float GuinadaDaPorta = 90f;
-        public const float LarguraDaPorta = .8f;
+        /// <summary>Centro da folha da porta deslizante, fechada, no meio do vão (z −4,45 a −3,45) e da espessura da parede (x 0,46 a 0,69).</summary>
+        public static readonly Vector3 PortaDaSala2 = new Vector3(.575f, 1.04f, -3.95f);
+        /// <summary>Largura de 1 m ao longo de z (o vão) e 7 cm de espessura ao longo de x (dentro da parede de 23 cm).</summary>
+        public static readonly Vector3 TamanhoDaPorta = new Vector3(.07f, 2.08f, 1.0f);
         public static readonly Vector3 AreaDeConclusao = new Vector3(-2.25f, 0f, -4.75f);
         public static readonly Vector3 TamanhoDaAreaDeConclusao = new Vector3(4.5f, 2.5f, 1.8f);
         public static readonly Vector3 MesaDoEscritorio = new Vector3(-2.2f, .44f, -5.55f);
         public static readonly Vector3 Pires = new Vector3(-2.2f, .9f, -5.55f);
-        public static readonly Vector3 CadeiraDoEscritorio = new Vector3(-3.1f, .25f, -5.15f);
-        public static readonly Vector3 QuadroDoEscritorio = new Vector3(-5.48f, 1.65f, -4.75f);
+        /// <summary>Assento centrado na mesa (x −2,2), encosto para o norte, encaixada embaixo da mesa (que ocupa z −5,9 a −5,2).</summary>
+        public static readonly Vector3 CadeiraDoEscritorio = new Vector3(-2.2f, .25f, -5.0f);
+        /// <summary>Centro da janela falsa; a face da parede oeste da Sala 2 está em x −5,62.</summary>
+        public static readonly Vector3 JanelaFalsaDaSala2 = new Vector3(-5.615f, 1.5f, -4.67f);
         /// <summary>Centro, no piso, da prateleira de livros decorativos, na parede sul, a oeste da mesa.</summary>
         public static readonly Vector3 PrateleiraDoEscritorio = new Vector3(-4.3f, 0f, -5.53f);
         public static readonly Vector3 PlacaSala2 = new Vector3(.9f, 2.45f, -4.0f);
@@ -148,7 +149,7 @@ namespace SebraeLab.Missions
         public static readonly Vector3 ParadaDaPortaDaSala2 = new Vector3(1.4f, 0f, -4f);
         public static readonly Vector3 ParadaDoMural = new Vector3(2.6f, 0f, -2.03f);
         public static readonly Vector3 ParadaDaBancada = new Vector3(-2.96f, 0f, -1.9f);
-        public static readonly Vector3 ParadaDoPires = new Vector3(-2.2f, 0f, -4.75f);
+        public static readonly Vector3 ParadaDoPires = new Vector3(-2.2f, 0f, -4.45f);
         public static readonly Vector3 ParadaDaPortaDosFundos = new Vector3(1.79f, 0f, -8.3f);
         public static readonly Vector3 ParadaDaPortaDoAnexo = new Vector3(2.9f, 0f, -12.5f);
 

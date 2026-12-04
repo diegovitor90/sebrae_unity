@@ -28,7 +28,7 @@ namespace SebraeLab.Missions
         public string[] dialogue = {
             "Olá! Bem-vindo ao Sebrae Lab. Sou o gestor do espaço. Vamos começar seu primeiro dia?",
             "Aqui você encontra espaços de trabalho, troca de ideias e aprendizado. Seu primeiro desafio é conhecer sua sala.",
-            "Sua sala é a Sala 2, no corredor do fundo do prédio. Siga a luz dourada até a porta e abra pela maçaneta amarela."
+            "Sua sala é a Sala 2, no corredor do fundo do prédio. Siga o marcador dourado até a porta e clique nela para abrir."
         };
 
         public ManagerMissionState State { get; private set; }
@@ -55,7 +55,7 @@ namespace SebraeLab.Missions
             // Retorno de hover e clique no botão do painel. Configurado na cena pelo Inspector, é respeitado.
             if (conversationButton && !conversationButton.GetComponent<MissionButton>())
                 conversationButton.gameObject.AddComponent<MissionButton>();
-            day =gameObject.AddComponent<InternshipDay>(); day.Initialize(this); dialogue[dialogue.Length-1]="Sua sala é a Sala 2, no corredor do fundo do prédio. Siga a luz dourada até a porta e abra pela maçaneta amarela."; RestartMission(); }
+            day =gameObject.AddComponent<InternshipDay>(); day.Initialize(this); dialogue[dialogue.Length-1]="Sua sala é a Sala 2, no corredor do fundo do prédio. Siga o marcador dourado até a porta e clique nela para abrir."; RestartMission(); }
 #if UNITY_EDITOR
         void LigarSimuladorXR()
         {
@@ -201,7 +201,7 @@ namespace SebraeLab.Missions
                     break;
                 case ManagerMissionState.FindRoom:
                     if (objectiveText) objectiveText.text = "OBJETIVO | ENCONTRE SUA SALA";
-                    if (dialogueText) dialogueText.text = "Siga a luz dourada até a Sala 2. Segure a maçaneta amarela, abra a porta e entre na sala.";
+                    if (dialogueText) dialogueText.text = "Siga o marcador dourado até a Sala 2. Clique na porta para abri-la e entre na sala.";
                     break;
                 case ManagerMissionState.Completed:
                     if (objectiveText) objectiveText.text = "MISSÃO CONCLUÍDA";

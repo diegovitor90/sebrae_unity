@@ -104,14 +104,12 @@ internal static class DesktopWalkCheck
         yield return Walk(m.manager.position+Vector3.up*1.35f,1.7f);
         for(int i=0;i<=m.dialogue.Length;i++)m.Interact();
         Require(m.State==ManagerMissionState.FindRoom,"Diálogo");Note("1 OK gerente");
-        var knob=GameObject.Find("Maçaneta");
-        yield return Walk(knob.transform.position,1.22f,knob);
-        pc.UsePointer(true,false);
-        yield return new WaitForSeconds(.8f);
-        Require(m.day.DoorOpen,"Maçaneta exterior não abriu");
+        yield return Click("Porta • sala do estagiário");
+        yield return new WaitForSeconds(PortaDeslizante.Duracao+.2f);
+        Require(m.day.DoorOpen,"A porta da Sala 2 não abriu ao clicar nela");
         yield return Walk(m.room.transform.position+Vector3.up*1.62f,.28f);
         m.EvaluatePlayer();Require(m.State==ManagerMissionState.Completed,"Sala");Note("2 OK sala");
-        // A trilha nova só pede abrir a porta e entrar; fechar pela maçaneta interna saiu do percurso.
+        // A trilha nova só pede abrir a porta e entrar; fechar a porta saiu do percurso.
         Require(m.day.DoorOpen,"A porta fechou depois de concluir a sala");Note("Porta continua aberta depois de concluir a sala");
         yield return Click("LER O MURAL");
         if(File.Exists("Logs/verificar-menu.request")){

@@ -9,9 +9,8 @@ namespace SebraeLab.Missions
     public class InternshipDay : MonoBehaviour
     {
         ManagerMission mission;
-        Transform hinge;
-        HandDoor door;
-        public bool DoorOpen => door && door.IsPassable;
+        PortaDeslizante porta;
+        public bool DoorOpen => porta && porta.Passavel;
         readonly Color navy = new Color(.04f,.13f,.22f), teal = new Color(.04f,.58f,.59f), gold = new Color(1,.68f,.14f);
         readonly MissionSurfaces surfaces = new MissionSurfaces();
         readonly List<Action> ticks = new List<Action>();
@@ -76,23 +75,15 @@ namespace SebraeLab.Missions
                 marcador.Definir(GuiaDaTrilha.Alvo(estado));
             });
         }
-        /// <summary>Sala 2 na Sala A do prédio: porta com maçaneta no vão do corredor e o conteúdo do escritório antigo.</summary>
+        /// <summary>Sala 2 na Sala A do prédio: porta deslizante no vão do corredor, sem maçaneta, e o conteúdo do escritório antigo.</summary>
         void MontarSala2()
         {
-            var sala=new GameObject("Sala 2 • porta").transform;
-            sala.SetParent(area,false);
-            sala.SetPositionAndRotation(PlantaDaTrilha.Dobradica,Quaternion.Euler(0f,PlantaDaTrilha.GuinadaDaPorta,0f));
-            hinge=new GameObject("Dobradiça da sala").transform;
-            hinge.SetParent(sala,false);
-            door=hinge.gameObject.AddComponent<HandDoor>();
-            float largura=PlantaDaTrilha.LarguraDaPorta;
-            Shape("Porta • sala do estagiário",new Vector3(largura/2f,1.04f,0),new Vector3(largura,2.08f,.07f),teal,parent:hinge);
-            var knob=Shape("Maçaneta",new Vector3(largura-.13f,1,.12f),new Vector3(.22f,.09f,.17f),gold,parent:hinge);
-            var insideHandle=Shape("Maçaneta interna",new Vector3(0,0,-1.42f),Vector3.one,gold,parent:knob.transform);
-            var grip=knob.AddComponent<XRSimpleInteractable>();
-            door.Bind(grip);
-            desktopActions[knob]=ToggleDoor;
-            desktopActions[insideHandle]=ToggleDoor;
+            var folha=Shape("Porta • sala do estagiário",PlantaDaTrilha.PortaDaSala2,PlantaDaTrilha.TamanhoDaPorta,teal);
+            porta=folha.AddComponent<PortaDeslizante>();
+            porta.Configurar(PlantaDaTrilha.PortaDaSala2,Vector3.back);
+            var grip=folha.AddComponent<XRSimpleInteractable>();
+            grip.selectEntered.AddListener(_=>pending.Add(porta.Alternar));
+            desktopActions[folha]=ToggleDoor;
             // Área que conta como "entrou na sala": o interior da Sala A.
             mission.room.transform.position=PlantaDaTrilha.AreaDeConclusao;
             var zona=mission.room.GetComponent<BoxCollider>();
@@ -102,7 +93,7 @@ namespace SebraeLab.Missions
             Shape("Mesa do escritório",PlantaDaTrilha.MesaDoEscritorio,new Vector3(1.25f,.88f,.7f),gold);
             var chair=Shape("Cadeira do escritório",PlantaDaTrilha.CadeiraDoEscritorio,new Vector3(.48f,.5f,.48f),teal);
             Shape("Encosto",new Vector3(0,.72f,.43f),new Vector3(1,.85f,.13f),navy,parent:chair.transform);
-            Shape("Quadro Redes",PlantaDaTrilha.QuadroDoEscritorio,new Vector3(.04f,.8f,.95f),navy);
+            JanelaFalsa.Criar(area);
             var prateleira=PlantaDaTrilha.PrateleiraDoEscritorio;
             foreach(float dx in new[]{-.6f,.6f})
                 Shape("Prancha de carvalho",prateleira+new Vector3(dx,.61f,0),new Vector3(.07f,1.22f,.44f),gold);
@@ -124,19 +115,18 @@ namespace SebraeLab.Missions
             var delta=mission.playerHead.position-target;
             return Mathf.Abs(delta.y)<1.6f && new Vector2(delta.x,delta.z).sqrMagnitude<2.25f;
         }
-        Vector3 Macaneta => hinge.TransformPoint(new Vector3(PlantaDaTrilha.LarguraDaPorta-.13f,1,0));
         public string RoomHint()
         {
-            if (Near(Macaneta)) return door.IsOpen?"[F] Fechar a porta":"[F] Abrir a porta";
+            if (Near(porta.Centro)) return porta.Aberta?"[F] Fechar a porta":"[F] Abrir a porta";
             if (mission.State==ManagerMissionState.FindRoom)
-                return DoorOpen?"Atravesse a porta e entre na sala.":"Siga a luz dourada até a porta da Sala 2.";
+                return DoorOpen?"Atravesse a porta e entre na sala.":"Siga o marcador dourado até a porta da Sala 2.";
             return null;
         }
         public void UseRoom()
         {
-            if(Near(Macaneta)) ToggleDoor();
+            if(Near(porta.Centro)) ToggleDoor();
         }
-        void ToggleDoor() => door.Toggle();
+        void ToggleDoor() => porta.Alternar();
         void Update()
         {
             if(mission.playerRoot.position.y < -2f) Move(PlantaDaTrilha.Nascimento+Vector3.up*.05f);
@@ -409,7 +399,7 @@ namespace SebraeLab.Missions
             switch(mission.State){
                 case ManagerMissionState.FindManager:return "1/5   •   Recepção\nAproxime-se do gerente e pressione F.";
                 case ManagerMissionState.Dialogue:return "1/5   •   Conversa\nPressione F para continuar e aceitar o estágio.";
-                case ManagerMissionState.FindRoom:return DoorOpen?"2/5   •   Sala 2\nAtravesse a porta para conhecer sua sala.":"2/5   •   Sala 2\nSiga a luz até a porta e clique na maçaneta.";
+                case ManagerMissionState.FindRoom:return DoorOpen?"2/5   •   Sala 2\nAtravesse a porta para conhecer sua sala.":"2/5   •   Sala 2\nSiga o marcador até a porta e clique nela.";
             }
             if(etapas.Em(EtapaExpediente.Mural))return confirm.activeSelf?"3/5   •   Mural\nLeia o painel e clique em Entendido.":"3/5   •   Mural\nSaia da sala e clique em Ler o mural.";
             if(etapas.Em(EtapaExpediente.Cafe) && coffeeCollected)return "4/5   •   Entregue o café na Sala 2\nMire no pires da mesa e clique para soltar.";

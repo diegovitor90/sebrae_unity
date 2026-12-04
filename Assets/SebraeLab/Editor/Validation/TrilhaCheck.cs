@@ -252,26 +252,53 @@ namespace SebraeLab.Editor
         {
             r.Secao("Sala 2");
             yield return null;
-            var porta = Object.FindFirstObjectByType<HandDoor>();
-            r.Check(porta, "a porta da Sala 2 existe");
+            var folha = AcharObjeto("Porta • sala do estagiário");
+            var porta = folha ? folha.GetComponent<PortaDeslizante>() : null;
+            r.Check(porta, "a porta da Sala 2 é uma PortaDeslizante");
+            r.Check(!AcharObjeto("Maçaneta"), "a porta da Sala 2 não tem maçaneta");
+            r.Check(!AcharObjeto("Dobradiça da sala"), "a porta da Sala 2 não tem dobradiça");
             if (!porta) yield break;
-            r.Check(Distancia2D(porta.transform.position, PlantaDaTrilha.Dobradica) < .05f, $"dobradiça no vão da Sala A {Fmt(porta.transform.position)}");
+            r.Check(!porta.Aberta && !mission.day.DoorOpen, "a porta começa fechada");
+            var antes = folha.transform.position;
+            r.Check(Mathf.Abs(antes.x - .575f) < .01f && Mathf.Abs(antes.z - -3.95f) < .01f, $"folha fechada no meio do vão ({Fmt(antes)})");
             var fora = PlantaDaTrilha.ParadaDaPortaDaSala2;
             var dentro = PlantaDaTrilha.ParadaDoPires;
             r.Check(!Caminho(mission, fora, dentro, out _), "com a porta fechada, não se entra na Sala 2");
-            porta.Toggle();
-            yield return new WaitForSeconds(1f);
-            var painel = porta.transform.Find("Porta • sala do estagiário");
-            r.Check(porta.IsOpen, "a porta abre");
-            r.Check(painel && PlantaDaTrilha.Sala2.Contains(painel.GetComponent<Renderer>().bounds.center), "aberta, a porta fica dentro da Sala A");
+            // Clique na folha, como o modo PC faz: IsStation + UseStation.
+            r.Check(mission.day.IsStation(folha.gameObject), "a folha é clicável");
+            mission.day.UseStation(folha.gameObject);
+            yield return new WaitForSeconds(.9f);
+            var depois = folha.transform.position;
+            r.Check(porta.Aberta && mission.day.DoorOpen, "um clique abre a porta");
+            r.Check(Mathf.Abs((antes.z - depois.z) - PortaDeslizante.Curso) < .02f && Mathf.Abs(depois.x - antes.x) < .001f,
+                $"a folha desliza {PortaDeslizante.Curso} m para o sul, para dentro da parede ({antes.z - depois.z:0.###} m)");
+            // Vão livre: um raio na altura do peito, atravessando o vão de leste a oeste, não bate em nada.
+            bool livre = !Physics.Raycast(new Vector3(1.3f, 1.2f, -3.8f), Vector3.left, 2f, ~0, QueryTriggerInteraction.Ignore);
+            r.Check(livre, "com a porta aberta, o vão (a 20 cm da dobradiça antiga) fica livre");
             r.Check(Caminho(mission, fora, dentro, out var d), $"com a porta aberta, entra-se na Sala 2 ({d:0.#} m)");
             r.Check(PlantaDaTrilha.Sala2.Contains(mission.room.transform.position + Vector3.up), "a área de conclusão fica dentro da Sala A");
             var placa = AcharPlaca("SALA 2");
             r.Check(placa && Mathf.Abs(Mathf.DeltaAngle(Repouso(placa), 270f)) < .5f, "placa SALA 2 lida por quem está no corredor (guinada de repouso 270°)");
             r.Check(mission.routeMarkers.transform.childCount == 0 || mission.routeMarkers.GetComponentsInChildren<Renderer>().Length == 0,
                 "as marcas azuis da cena antiga saíram");
-            porta.Toggle(); // volta fechada para as seções seguintes
-            yield return new WaitForSeconds(1f);
+            mission.day.UseStation(folha.gameObject);
+            yield return new WaitForSeconds(.9f);
+            r.Check(!porta.Aberta && !mission.day.DoorOpen && Vector3.Distance(folha.transform.position, antes) < .02f, "o segundo clique fecha");
+            // Cadeira
+            var cadeira = AcharObjeto("Cadeira do escritório");
+            var mesa = AcharObjeto("Mesa do escritório");
+            r.Check(cadeira && mesa && Mathf.Abs(cadeira.position.x - mesa.position.x) <= .03f, $"cadeira centrada na mesa (desvio de {(cadeira && mesa ? Mathf.Abs(cadeira.position.x - mesa.position.x) : 99f):0.###} m)");
+            r.Check(cadeira && Mathf.Abs(cadeira.position.z - -5.0f) < .03f, "assento em z −5,0");
+            // Quadro e janela
+            r.Check(!AcharObjeto("Quadro Redes"), "o Quadro Redes saiu");
+            var janela = AcharObjeto("Janela falsa");
+            r.Check(janela && Mathf.Abs(janela.position.x - -5.62f) < .05f && Mathf.Abs(janela.position.z - -4.67f) < .05f && Mathf.Abs(janela.position.y - 1.5f) < .05f,
+                $"janela falsa na parede oeste ({(janela ? Fmt(janela.position) : "ausente")})");
+            var vidro = janela ? janela.Find("Vidro") : null;
+            r.Check(vidro && Mathf.Abs(vidro.lossyScale.x - 1.6f) < .02f && Mathf.Abs(vidro.lossyScale.y - 1.1f) < .02f, "vão de 1,6 x 1,1 m");
+            r.Check(janela && janela.GetComponentsInChildren<Light>().Length == 0, "a janela falsa não tem luz de verdade");
+            var textoDoHud = mission.day.RoomHint();
+            r.Check(textoDoHud == null || !textoDoHud.ToLower().Contains("luz"), "o aviso da porta não fala em luz");
         }
 
         static IEnumerator MuralECafe(ManagerMission mission, Relatorio r)
@@ -288,6 +315,12 @@ namespace SebraeLab.Editor
                 && apoio.collider.name == "Bancada Cozinha", "o copo está apoiado na bancada original da copa");
             var pires = AcharObjeto("Pires • café");
             r.Check(pires && PlantaDaTrilha.Sala2.Contains(pires.position), "pires sobre a mesa da Sala 2");
+            // Marcador do café: sem o copo na mão manda pegar; com ele, leva ao pires.
+            var semCafe = GuiaDaTrilha.Alvo(new EstadoDaTrilha { Gerente = ManagerMissionState.Completed, Etapa = EtapaExpediente.Cafe, CafeNaMao = false });
+            var comCafe = GuiaDaTrilha.Alvo(new EstadoDaTrilha { Gerente = ManagerMissionState.Completed, Etapa = EtapaExpediente.Cafe, CafeNaMao = true });
+            r.Check(semCafe.Frase == "Pegar o café", $"sem o café na mão, o marcador diz \"{semCafe.Frase}\"");
+            r.Check(comCafe.Frase == "Levar o café à Sala 2" && pires && Vector3.Distance(comCafe.Ponto, pires.position) < .3f,
+                $"com o café na mão, o marcador diz \"{comCafe.Frase}\" e fica no pires");
             var status = Object.FindObjectsByType<TextMesh>(FindObjectsInactive.Include, FindObjectsSortMode.None)
                 .FirstOrDefault(t => t.name == "Placa" && Vector3.Distance(t.transform.position, PlantaDaTrilha.PlacaDoExpediente) < .05f);
             r.Check(status, "placa do expediente na entrada do corredor");
@@ -348,8 +381,8 @@ namespace SebraeLab.Editor
         {
             r.Secao("Caminhada");
             yield return null;
-            var porta = Object.FindFirstObjectByType<HandDoor>();
-            if (porta && !porta.IsOpen) { porta.Toggle(); yield return new WaitForSeconds(1f); }
+            var porta = Object.FindFirstObjectByType<PortaDeslizante>();
+            if (porta && !porta.Aberta) { porta.Alternar(); yield return new WaitForSeconds(PortaDeslizante.Duracao + .2f); }
             var paradas = new List<(string nome, Vector3 ponto)>
             {
                 ("nascimento", PlantaDaTrilha.Nascimento), ("gerente", PlantaDaTrilha.ParadaDoGerente),
@@ -907,11 +940,11 @@ namespace SebraeLab.Editor
                 Colocar(item, pos, rot);
                 r.Check(!entregue && etapa == etapaAntes, $"soltar {nome} 1 na marca antes da organização não conta (entregue: {entregue}; etapa {etapa})");
             }
-            var porta = Object.FindFirstObjectByType<HandDoor>();
+            var porta = Object.FindFirstObjectByType<PortaDeslizante>();
             if (porta)
             {
-                porta.Toggle();
-                yield return new WaitForSeconds(1f);
+                porta.Alternar();
+                yield return new WaitForSeconds(PortaDeslizante.Duracao + .2f);
                 bool aberta = day.DoorOpen;
                 cabeca.position = mission.room.transform.position + Vector3.up * 1.6f;
                 bool dentro = mission.room.Contains(cabeca.position);
@@ -921,8 +954,8 @@ namespace SebraeLab.Editor
                 var etapa = day.Estado().Etapa;
                 r.Check(aberta && dentro && mission.State == ManagerMissionState.FindManager && mission.CompletionCount == 0 && etapa == etapaAntes,
                     $"entrar na Sala 2 sem falar com o gerente não conclui a sala (porta aberta: {aberta}; dentro: {dentro}; {mission.State}; etapa {etapa})");
-                porta.Toggle();
-                yield return new WaitForSeconds(1f);
+                porta.Alternar();
+                yield return new WaitForSeconds(PortaDeslizante.Duracao + .2f);
             }
             else r.Check(false, "porta da Sala 2 não encontrada");
             var lerMural = Peca("LER O MURAL");
