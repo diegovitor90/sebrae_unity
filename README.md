@@ -36,7 +36,7 @@ O menu **Sebrae Lab** fica na barra superior, junto de File, Edit e Window. Ele 
 
 ## Percurso e entrega
 
-Abra a cena SebraeLab_MissaoGerente. O visitante conversa com o gerente, abre a porta pela maçaneta e entra na ala de atividades. Confirma a leitura do mural, pega o café e organiza dois livros, duas cadeiras e dois notebooks. Na mesa de inovação pode examinar a cartilha e o protótipo. Depois do sexto item, a porta da sala de descompressão, nos fundos, destranca e a sala oferece boliche e um jogo de arco arcade com pontuação.
+Abra a cena SebraeLab_MissaoGerente. O visitante conversa com o gerente, abre a porta deslizante da Sala 2 e entra na ala de atividades. Confirma a leitura do mural, pega o café e organiza dois livros, duas cadeiras e dois notebooks. Na mesa de inovação pode examinar a cartilha e o protótipo. Depois do sexto item, a porta da sala de descompressão, nos fundos, destranca e a sala oferece boliche e um jogo de arco arcade com pontuação.
 
 Para gerar a versão Android, saia do Play e selecione **Sebrae Lab → Entrega → Gerar APK do expediente completo**. O editor grava **Builds/Quest/MissaoEstagio.apk**. A simulação no editor e a instalação em um headset são etapas distintas de validação.
 ## Organização

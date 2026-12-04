@@ -1397,28 +1397,40 @@ namespace SebraeLab.Editor
             {
                 var (origem, giroDoLivro) = (livro.position, livro.rotation);
                 var destino = PlantaDaTrilha.DestinoDosLivros[0];
+                var daOutra = PlantaDaTrilha.DestinoDosLivros[1];
                 yield return Soltar(pegaLivro, livro, destino + lado * longe, Quaternion.identity);
                 r.Check(!livro.isKinematic && pegaLivro.enabled && etapas.Em(EtapaExpediente.Organizacao),
                     $"livro solto a {longe * 100:0} cm da marca não encaixa (preso: {livro.isKinematic})");
                 Colocar(livro, origem, giroDoLivro);
-                yield return Soltar(pegaLivro, livro, destino + lado * perto, Quaternion.identity);
+                // As duas marcas dos livros são iguais: soltar na que seria do outro livro também vale.
+                yield return Soltar(pegaLivro, livro, daOutra + lado * perto, Quaternion.identity);
                 r.Check(livro.isKinematic && !pegaLivro.enabled,
-                    $"livro solto a {perto * 100:0} cm da marca encaixa (preso: {livro.isKinematic})");
+                    $"livro solto a {perto * 100:0} cm da marca do outro livro encaixa (preso: {livro.isKinematic})");
             }
             else r.Check(false, "livro não encontrado");
 
             // Os outros cinco itens, na ordem do jogo (livro, cadeiras, notebooks): o sexto conclui a organização.
             var entregas = new List<(string nome, Vector3 inicio, Vector3 destino)>
             {
-                ("Livro", PlantaDaTrilha.InicioDosLivros[1], PlantaDaTrilha.DestinoDosLivros[1]),
+                ("Livro", PlantaDaTrilha.InicioDosLivros[1], PlantaDaTrilha.DestinoDosLivros[0]),
                 ("Cadeira", PlantaDaTrilha.InicioDasCadeiras[0], PlantaDaTrilha.DestinoDasCadeiras[0]),
                 ("Cadeira", PlantaDaTrilha.InicioDasCadeiras[1], PlantaDaTrilha.DestinoDasCadeiras[1]),
                 ("Notebook", PlantaDaTrilha.InicioDosNotebooks[0], PlantaDaTrilha.DestinoDosNotebooks[0]),
                 ("Notebook", PlantaDaTrilha.InicioDosNotebooks[1], PlantaDaTrilha.DestinoDosNotebooks[1]),
             };
             int entregues = 1;
+            // O gerente concluído de verdade: o marcador passa a seguir os itens e a etiqueta pode ser conferida.
+            typeof(ManagerMission).GetProperty("State").GetSetMethod(true).Invoke(mission, new object[] { ManagerMissionState.Completed });
+            var conferidos = new HashSet<string>();
             foreach (var (nome, inicio, destino) in entregas)
             {
+                if ((nome == "Cadeira" || nome == "Notebook") && conferidos.Add(nome))
+                {
+                    ColocarJogador(mission, ParadaLivre(mission, new Vector3(inicio.x + 2.5f, 0f, inicio.z)));
+                    yield return new WaitForSeconds(.6f);
+                    r.Check(marcador.EtiquetaVisivel && Distancia2D(marcador.Ponto, inicio) < .3f,
+                        $"a 2,5 m do primeiro item ({nome}), a etiqueta do marcador aparece (\"{marcador.Frase}\", marcador em {Fmt(marcador.Ponto)}, visível: {marcador.EtiquetaVisivel})");
+                }
                 var item = corpos.Where(b => b.name == nome && !b.isKinematic).OrderBy(b => Vector3.Distance(b.position, inicio)).FirstOrDefault();
                 var pega = item ? item.GetComponent<XRGrabInteractable>() : null;
                 if (!pega) { r.Check(false, $"{nome} em {Fmt(inicio)} não encontrado"); continue; }

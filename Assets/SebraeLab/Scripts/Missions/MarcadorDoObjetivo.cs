@@ -187,7 +187,7 @@ namespace SebraeLab.Missions
             }
         }
 
-        /// <summary>Raio da cabeça até 25 cm antes do losango; só colisores sólidos fora de quem joga contam como obstáculo.</summary>
+        /// <summary>Raio da cabeça até 25 cm antes do losango; só colisores sólidos, fixos e fora de quem joga contam como obstáculo.</summary>
         bool TemVisao(Vector3 olhos, Vector3 centro)
         {
             var direcao = centro - olhos;
@@ -197,8 +197,13 @@ namespace SebraeLab.Missions
             var dono = cabeca.root;
             for (int i = 0; i < n; i++)
             {
-                var t = acertos[i].collider.transform;
+                var colisor = acertos[i].collider;
+                var t = colisor.transform;
                 if (t.IsChildOf(dono) || t == dono) continue;
+                if (colisor.attachedRigidbody) continue; // item na mão ou solto: não é parede
+                // O alvo pode estar dentro de um móvel (notebook na estante): as tábuas a menos de 50 cm dele, no plano do chão, não escondem a etiqueta.
+                var dx = acertos[i].point.x - centro.x; var dz = acertos[i].point.z - centro.z;
+                if (dx * dx + dz * dz < .25f) continue;
                 return false;
             }
             return true;

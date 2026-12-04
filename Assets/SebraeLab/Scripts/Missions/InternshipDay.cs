@@ -428,12 +428,15 @@ namespace SebraeLab.Missions
                 // Fora da etapa ou da ordem: só avisa se o jogador tentou entregar de fato (soltou perto da marca).
                 if(!etapas.Em(EtapaExpediente.Organizacao)){if(near)etapas.Exigir(EtapaExpediente.Organizacao);return;}
                 if(kind!=placed/2){if(near)etapas.Avisar(jobs[placed/2]+" primeiro.");return;}
-                var slot=near ? marker : null;
+                // As marcas do tipo atual são iguais: vale a mais próxima ainda livre, não só a que o item trouxe de origem.
+                GameObject slot=null;float melhor=PlantaDaTrilha.DistanciaDeEncaixe;
+                foreach(var livre in destinations[kind]){float d=Vector3.Distance(releasePosition,livre.transform.position+Vector3.up*(size.y/2-.005f));if(d<melhor){melhor=d;slot=livre;}}
                 if(!slot){etapas.Avisar(itemLabel+": solte mais perto do lugar marcado.");return;}
                 delivered=true;itens[kind].Remove(g);
                 deliveryBody.isKinematic=true;
                 grab.enabled=false;
                 g.transform.SetPositionAndRotation(slot.transform.position+Vector3.up*(size.y/2),Quaternion.identity);
+                if(slot!=marker){foreach(var outro in itens[kind])if(assigned.TryGetValue(outro,out var dele)&&dele==slot)assigned[outro]=marker;}
                 destinations[kind].Remove(slot);slot.SetActive(false);
                 placed++;
                 if(placed==ItemCount){etapas.Concluir(EtapaExpediente.Organizacao);LiberarDescompressao();}
