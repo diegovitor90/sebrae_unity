@@ -17,7 +17,7 @@ namespace SebraeLab.Missions
         readonly List<Action> ticks = new List<Action>();
         readonly List<Action> pending = new List<Action>();
         Transform area;
-        Feixe feixe; SetaDoPulso seta;
+        MarcadorDoObjetivo marcador; SetaDoPulso seta;
         Transform descompressao;
         TextMesh status, mural;
         GameObject confirm, coffeeSpot;
@@ -61,19 +61,19 @@ namespace SebraeLab.Missions
             passagem=Passagem.Criar(area,mission.playerHead,MoverEVirar);
             MontarFundos();
             BuildLounge();
-            feixe=Feixe.Criar(area,mission.playerHead);
+            marcador=MarcadorDoObjetivo.Criar(area,mission.playerHead);
             // No PC, o DesktopPlayer já trocou o playerRoot e desligou o rig VR; o controle é procurado na cena toda, preferindo o ativo.
             Transform esquerdo=null;
             foreach(var t in FindObjectsByType<Transform>(FindObjectsInactive.Include,FindObjectsSortMode.None))
                 if(t.name=="Left Controller" && (!esquerdo || t.gameObject.activeInHierarchy)) esquerdo=t;
-            if(esquerdo) seta=SetaDoPulso.Criar(esquerdo,mission.playerHead,()=>feixe.transform.position);
+            if(esquerdo) seta=SetaDoPulso.Criar(esquerdo,mission.playerHead,()=>marcador.Ponto);
             ticks.Add(()=>
             {
                 var estado=Estado();
-                // No anexo a trilha acabou: o feixe e a seta se apagam e voltam ao sair.
-                if(feixe.gameObject.activeSelf==estado.NoAnexo) feixe.gameObject.SetActive(!estado.NoAnexo);
+                // No anexo a trilha acabou: o marcador e a seta se apagam e voltam ao sair.
+                if(marcador.gameObject.activeSelf==estado.NoAnexo) marcador.gameObject.SetActive(!estado.NoAnexo);
                 if(seta && seta.enabled==estado.NoAnexo){ seta.enabled=!estado.NoAnexo; if(estado.NoAnexo) seta.Seta.gameObject.SetActive(false); }
-                feixe.Mover(GuiaDaTrilha.Alvo(estado).Ponto);
+                marcador.Definir(GuiaDaTrilha.Alvo(estado));
             });
         }
         /// <summary>Sala 2 na Sala A do prédio: porta com maçaneta no vão do corredor e o conteúdo do escritório antigo.</summary>
@@ -319,7 +319,7 @@ namespace SebraeLab.Missions
                 coffeeCollected=false; // só vale com o copo na mão (o modo PC dispara os eventos sem isSelected)
                 if(!etapas.Em(EtapaExpediente.Cafe))return;
                 if(Vector3.Distance(coffee.GetComponent<Rigidbody>().position,saucer+Vector3.up*.11f)>.35f){
-                    // Solto longe do pires: volta à bancada da copa, onde o feixe aponta.
+                    // Solto longe do pires: volta à bancada da copa, onde o marcador aponta.
                     pending.Add(()=>{if(etapas.Em(EtapaExpediente.Cafe) && !coffeeCollected)ResetBody(coffee.GetComponent<Rigidbody>(),coffeeStart,coffeeRot);});
                     return;
                 }
@@ -395,8 +395,8 @@ namespace SebraeLab.Missions
             return e;
         }
 
-        /// <summary>Seta de texto do HUD do PC, vazia quando o feixe está na vista.</summary>
-        public string SetaDoHud()=>feixe && feixe.gameObject.activeSelf && mission.playerHead ? GuiaDaTrilha.SetaDoHud(mission.playerHead.position,mission.playerHead.forward,feixe.transform.position) : "";
+        /// <summary>Seta de texto do HUD do PC, vazia quando o marcador está na vista.</summary>
+        public string SetaDoHud()=>marcador && marcador.gameObject.activeSelf && mission.playerHead ? GuiaDaTrilha.SetaDoHud(mission.playerHead.position,mission.playerHead.forward,marcador.Ponto) : "";
         readonly List<GameObject>[] destinations={new List<GameObject>(),new List<GameObject>(),new List<GameObject>()};
         string[] jobs={"Guarde os livros na estante","Alinhe as cadeiras nas marcas","Leve os notebooks às mesas"};
         void ShowDeliveryTargets(){
@@ -414,8 +414,8 @@ namespace SebraeLab.Missions
             if(etapas.Em(EtapaExpediente.Mural))return confirm.activeSelf?"3/5   •   Mural\nLeia o painel e clique em Entendido.":"3/5   •   Mural\nSaia da sala e clique em Ler o mural.";
             if(etapas.Em(EtapaExpediente.Cafe) && coffeeCollected)return "4/5   •   Entregue o café na Sala 2\nMire no pires da mesa e clique para soltar.";
             if(etapas.Em(EtapaExpediente.Cafe))return "4/5   •   Copa\nPegue o copo na bancada com o clique esquerdo.";
-            if(etapas.Em(EtapaExpediente.Organizacao))return "5/5   •   "+jobs[placed/2]+"   "+(placed%2)+"/2\nPegue o objeto e solte na marca com o mesmo número.";
-            return "Expediente concluído\nA porta dos fundos abriu. Siga a luz até a descompressão.";
+            if(etapas.Em(EtapaExpediente.Organizacao))return "5/5   •   "+jobs[placed/2]+"   "+(placed%2)+"/2\nPegue o objeto e solte no lugar dele.";
+            return "Expediente concluído\nA porta da descompressão abriu. Siga o marcador até ela.";
         }
         void Delivery(string name,Vector3 p,Vector3 target,Vector3 size,Color color,int kind)
         {

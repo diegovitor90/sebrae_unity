@@ -28,8 +28,8 @@ namespace SebraeLab.Editor
             if (!missao || !missao.manager) throw new InvalidOperationException("ManagerMission ou gerente ausente na cena.");
             missao.manager.SetPositionAndRotation(PlantaDaTrilha.Gerente, Quaternion.Euler(0f, PlantaDaTrilha.GuinadaDoGerente, 0f));
             Achar("Ponto do gerente").position = PlantaDaTrilha.Gerente + Vector3.up * .008f;
-            DeFrenteParaOFeixe(Achar("Identificacao do gerente"), PlantaDaTrilha.IdentificacaoDoGerente);
-            DeFrenteParaOFeixe(Achar("Conversa com o gerente"), PlantaDaTrilha.CaixaDeConversa);
+            DeFrenteParaQuemChega(Achar("Identificacao do gerente"), PlantaDaTrilha.IdentificacaoDoGerente);
+            DeFrenteParaQuemChega(Achar("Conversa com o gerente"), PlantaDaTrilha.CaixaDeConversa);
             Achar("Jogador VR - Recepcao").SetPositionAndRotation(PlantaDaTrilha.Nascimento, Quaternion.Euler(0f, PlantaDaTrilha.GuinadaDoNascimento, 0f));
             PosicionarMesaDoGerente();
             MontarFachada();
@@ -60,8 +60,8 @@ namespace SebraeLab.Editor
             mesa.SetPositionAndRotation(PlantaDaTrilha.OrigemDoModelo + (original.position - modelo.transform.position), original.rotation);
         }
 
-        /// <summary>Põe uma placa ou caixa no lugar e a vira para ser lida por quem está no feixe do gerente.</summary>
-        static void DeFrenteParaOFeixe(Transform placa, Vector3 posicao)
+        /// <summary>Põe uma placa ou caixa no lugar e a vira para ser lida por quem chega à parada do gerente.</summary>
+        static void DeFrenteParaQuemChega(Transform placa, Vector3 posicao)
         {
             var leitura = posicao - PlantaDaTrilha.ParadaDoGerente;
             leitura.y = 0f;
