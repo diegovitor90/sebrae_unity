@@ -310,11 +310,11 @@ namespace SebraeLab.Editor
             // 1. Nenhum colisor sólido nem renderer ocupa a caixa da divisória (descontando o vidro, a porta e os móveis da missão).
             var ocupantes = Physics.OverlapBox(caixa.center, caixa.extents * .9f, Quaternion.identity, ~0, QueryTriggerInteraction.Ignore);
             r.Check(ocupantes.Length == 0, $"nada sólido na caixa da divisória ({string.Join(", ", ocupantes.Select(c => c.name).Distinct().Take(4))})");
-            // 2. Passa-se de ponta a ponta onde ela estava: raios de leste a oeste a três alturas, de z −3,8 a −4,6.
+            // 2. Passa-se de ponta a ponta onde ela estava: raios de leste a oeste (de x −0,2 a −1,5, passando pelas duas faces) a três alturas, de z −3,8 a −4,6.
             int bloqueios = 0;
             foreach (float z in new[] { -3.8f, -4.1f, -4.6f })
                 foreach (float y in new[] { .3f, 1.2f, 2.3f })
-                    if (Physics.Raycast(new Vector3(-.2f, y, z), Vector3.left, .8f, ~0, QueryTriggerInteraction.Ignore)) bloqueios++;
+                    if (Physics.Raycast(new Vector3(-.2f, y, z), Vector3.left, 1.3f, ~0, QueryTriggerInteraction.Ignore)) bloqueios++;
             r.Check(bloqueios == 0, $"raios atravessam o lugar da divisória sem bater ({bloqueios} bloqueios)");
             // 3. A parede norte continua fechada onde a divisória encostava: raio do sul para o norte, em x −1,0.
             foreach (float y in new[] { .3f, 1.4f, 2.6f })
@@ -327,31 +327,41 @@ namespace SebraeLab.Editor
             r.Check(piso && chao.point.y < .05f && chao.point.y > -.05f, "piso inteiro no lugar da divisória");
             bool teto = Physics.Raycast(new Vector3(-1.0f, 1.5f, -4.3f), Vector3.up, out var cima, 3f, ~0, QueryTriggerInteraction.Ignore);
             r.Check(!teto || cima.point.y > 2.6f, "teto no lugar certo");
-            // 5. As paredes visíveis também: nenhum Renderer de arquitetura tem triângulo dentro da caixa.
+            // 5. As malhas novas (lidas do asset: em Play o prédio é estático e o sharedMesh da cena vira a malha combinada, já em
+            // coordenadas de mundo) só têm dentro da caixa os remendos esperados; qualquer outro triângulo é resto da divisória.
             var filtro = Object.FindObjectsByType<MeshFilter>(FindObjectsSortMode.None).FirstOrDefault(m => m.name == PlantaDaTrilha.NomeDaBase);
-            r.Check(filtro && TriangulosDentro(filtro, caixa) == 0, "a malha visível do prédio não tem triângulo dentro da caixa da divisória");
+            var malhaBase = AssetDatabase.LoadAssetAtPath<Mesh>(DivisoriaDaSala2.Caminho("Base"));
+            r.Check(filtro && malhaBase, "a malha Base_SemDivisoria existe e o objeto Base está na cena");
+            if (filtro && malhaBase) ConferirRemendos(r, "malha visível", malhaBase, filtro.transform, caixa, 2, 2, 2);
+            var colisor = Object.FindObjectsByType<MeshCollider>(FindObjectsSortMode.None).FirstOrDefault(c => c.name == PlantaDaTrilha.NomeDaColisaoDasParedes);
+            var malhaColisao = AssetDatabase.LoadAssetAtPath<Mesh>(DivisoriaDaSala2.Caminho("ArchitectureCollision"));
+            r.Check(colisor && malhaColisao, "a malha ArchitectureCollision_SemDivisoria existe e o objeto da colisão está na cena");
+            if (colisor && malhaColisao) ConferirRemendos(r, "colisão das paredes", malhaColisao, colisor.transform, caixa, 2, 2, 0);
         }
 
-        static int TriangulosDentro(MeshFilter filtro, Bounds caixa)
+        /// <summary>
+        /// Os triângulos com os 3 vértices na caixa devem ser exatamente os remendos: parede norte (normal −z em z −3,453), degrau
+        /// (normal −x em x −1,117) e chão (normal +y em y 0), na quantidade pedida. A divisória encostava neles, por isso caem na caixa.
+        /// </summary>
+        static void ConferirRemendos(Relatorio r, string rotulo, Mesh malha, Transform dono, Bounds caixa, int parede, int degrau, int chao)
         {
-            var malha = filtro.sharedMesh;
             var vertices = malha.vertices;
             var triangulos = malha.triangles;
-            int dentro = 0;
+            int nParede = 0, nDegrau = 0, nChao = 0, restos = 0;
             for (int i = 0; i < triangulos.Length; i += 3)
             {
                 var p = new Vector3[3];
                 bool todos = true;
-                for (int k = 0; k < 3 && todos; k++) todos = caixa.Contains(p[k] = filtro.transform.TransformPoint(vertices[triangulos[i + k]]));
+                for (int k = 0; k < 3 && todos; k++) todos = caixa.Contains(p[k] = dono.TransformPoint(vertices[triangulos[i + k]]));
                 if (!todos) continue;
-                // Os remendos que tapam a parede norte (voltada para o sul, no plano z −3,453) e o chão sob o bloco também ficam
-                // dentro da caixa, porque a divisória encostava neles; só os triângulos de outra orientação são restos dela.
                 var normal = Vector3.Cross(p[1] - p[0], p[2] - p[0]).normalized;
-                bool remendoDaParede = normal.z < -.99f && p.All(q => Mathf.Abs(q.z - -3.453f) < .005f);
-                bool remendoDoChao = normal.y > .99f && p.All(q => Mathf.Abs(q.y) < .005f);
-                if (!remendoDaParede && !remendoDoChao) dentro++;
+                if (normal.z < -.99f && p.All(q => Mathf.Abs(q.z - -3.453f) < .005f)) nParede++;
+                else if (normal.x < -.99f && p.All(q => Mathf.Abs(q.x - -1.117f) < .005f)) nDegrau++;
+                else if (normal.y > .99f && p.All(q => Mathf.Abs(q.y) < .005f)) nChao++;
+                else restos++;
             }
-            return dentro;
+            r.Check(restos == 0 && nParede == parede && nDegrau == degrau && nChao == chao,
+                $"{rotulo}: dentro da caixa só os remendos (parede {nParede}/{parede}, degrau {nDegrau}/{degrau}, chão {nChao}/{chao}, restos da divisória {restos})");
         }
 
         static IEnumerator MuralECafe(ManagerMission mission, Relatorio r)

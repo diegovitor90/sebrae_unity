@@ -57,10 +57,10 @@ namespace SebraeLab.Editor
         };
 
         /// <summary>
-        /// Aponta a malha visível, a colisão das paredes e (se dada) a malha do piso para cópias sem a divisória. Parte sempre
+        /// Aponta a malha visível, a colisão das paredes e a malha do piso para cópias sem a divisória. Parte sempre
         /// das originais (FBX, ArchitectureCollision.asset, WalkableFloor.asset), nunca das cópias já geradas.
         /// </summary>
-        public static void Aplicar(MeshFilter baseVisivel, MeshCollider colisaoDasParedes, MeshCollider pisoCaminhavel = null)
+        public static void Aplicar(MeshFilter baseVisivel, MeshCollider colisaoDasParedes, MeshCollider pisoCaminhavel)
         {
             var caixa = PlantaDaTrilha.DivisoriaDaSala2;
 
@@ -84,7 +84,7 @@ namespace SebraeLab.Editor
             PrefabUtility.RecordPrefabInstancePropertyModifications(colisaoDasParedes);
             Debug.Log($"Divisória da Sala 2 retirada: Base {Triangulos(baseOriginal)} -> {Triangulos(gravadaBase)} triângulos, colisão {Triangulos(colisaoOriginal)} -> {Triangulos(gravadaColisao)}.");
 
-            if (!pisoCaminhavel) return;
+            if (!pisoCaminhavel) throw new ArgumentNullException(nameof(pisoCaminhavel), "Sem o piso caminhável o chão sob a divisória fica sem colisão.");
             var pisoOriginal = AssetDatabase.LoadAssetAtPath<Mesh>(PlantaDaTrilha.MalhaDoPisoCaminhavel);
             if (!pisoOriginal) throw new InvalidOperationException("Malha do piso ausente: " + PlantaDaTrilha.MalhaDoPisoCaminhavel);
             var semPiso = SemADivisoria(pisoOriginal, pisoCaminhavel.transform, caixa, RemendosDoPiso(0));
