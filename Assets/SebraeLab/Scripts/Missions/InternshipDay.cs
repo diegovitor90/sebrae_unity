@@ -407,7 +407,7 @@ namespace SebraeLab.Missions
         void Delivery(string name,Vector3 p,Vector3 target,Vector3 size,Color color,int kind)
         {
             var g=Shape(name,p,size,color);
-            if(kind==1)Shape("Encosto",new Vector3(0,.7f,-.4f),new Vector3(1,.8f,.16f),navy,parent:g.transform);
+            if(kind==1)Shape("Encosto",new Vector3(0,.7f,.4f),new Vector3(1,.8f,.16f),navy,parent:g.transform);
             if(kind==2)Shape("Tela",new Vector3(0,4.9f,-.46f),new Vector3(1,8.8f,.027f),navy,parent:g.transform);
             var marker=Shape("Destino • "+name,target-Vector3.up*(size.y/2-.005f),new Vector3(size.x+.08f,.012f,size.z+.08f),gold);marker.GetComponent<Collider>().enabled=false;
             int number=destinations[kind].Count+1;

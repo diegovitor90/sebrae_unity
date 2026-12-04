@@ -42,6 +42,10 @@ namespace SebraeLab.Missions
         public static Transform Cabeca; // definida uma vez pelo InternshipDay.Initialize
         /// <summary>Quanto a placa pode girar para cada lado a partir do ângulo em que nasceu, em graus.</summary>
         public const float LimiteDoGiro = 75f;
+        /// <summary>Com a cabeça a menos disto da placa, no plano do chão (quem passa por baixo), a placa segura o ângulo em que está.</summary>
+        public const float RaioSemGiro = 1.2f;
+        /// <summary>Velocidade máxima do giro, em graus por segundo: a placa nunca salta de um lado para o outro.</summary>
+        public const float VelocidadeDoGiro = 360f;
         /// <summary>Desligado nas cópias de teste do PlacasCheck e em placas que não devem acompanhar a cabeça.</summary>
         public bool viraParaQuemOlha = true;
         /// <summary>Guinada em que a placa foi criada (o lado em que a parede a lê).</summary>
@@ -220,16 +224,23 @@ namespace SebraeLab.Missions
             }
         }
 
-        /// <summary>Gira só em torno do eixo vertical, com a frente (+Z) para longe da cabeça, até o limite do repouso.</summary>
+        /// <summary>
+        /// Gira só em torno do eixo vertical, de frente para a cabeça, até o limite do repouso. A placa tem texto dos dois lados:
+        /// quem está atrás dela lê o verso, então ela vira o verso para essa pessoa em vez de ficar de lado. Logo abaixo dela
+        /// (menos de <see cref="RaioSemGiro"/>) não gira, e o giro nunca passa de <see cref="VelocidadeDoGiro"/>.
+        /// </summary>
         void Virar()
         {
             var longe = transform.position - Cabeca.position;
             longe.y = 0f;
-            if (longe.sqrMagnitude < 1e-4f) return;
+            if (longe.sqrMagnitude < RaioSemGiro * RaioSemGiro) return;
             float desejada = Quaternion.LookRotation(longe).eulerAngles.y;
-            float desvio = Mathf.Clamp(Mathf.DeltaAngle(GuinadaDeRepouso, desejada), -LimiteDoGiro, LimiteDoGiro);
-            float alvo = GuinadaDeRepouso + desvio;
-            if (Mathf.Abs(Mathf.DeltaAngle(transform.eulerAngles.y, alvo)) > .01f) transform.rotation = Quaternion.Euler(0f, alvo, 0f);
+            float desvio = Mathf.DeltaAngle(GuinadaDeRepouso, desejada);
+            if (Mathf.Abs(desvio) > 90f) desvio = Mathf.DeltaAngle(GuinadaDeRepouso, desejada + 180f); // por trás: o verso fica de frente
+            float alvo = GuinadaDeRepouso + Mathf.Clamp(desvio, -LimiteDoGiro, LimiteDoGiro);
+            float atual = transform.eulerAngles.y;
+            if (Mathf.Abs(Mathf.DeltaAngle(atual, alvo)) > .01f)
+                transform.rotation = Quaternion.Euler(0f, Mathf.MoveTowardsAngle(atual, alvo, VelocidadeDoGiro * Time.deltaTime), 0f);
         }
 
         void OnEnable()
