@@ -62,7 +62,18 @@ namespace SebraeLab.Missions
         public static readonly Vector3 JanelaFalsaDaSala2 = new Vector3(-5.615f, 1.5f, -4.67f);
         /// <summary>Centro, no piso, da prateleira de livros decorativos, na parede sul, a oeste da mesa.</summary>
         public static readonly Vector3 PrateleiraDoEscritorio = new Vector3(-4.3f, 0f, -5.53f);
-        public static readonly Vector3 PlacaSala2 = new Vector3(.9f, 2.45f, -4.0f);
+        /// <summary>Texto no plano da face da parede do corredor (x 0,69) mais a espessura da placa, centrado sobre a porta (z −3,95).</summary>
+        public static readonly Vector3 PlacaSala2 = new Vector3(.71f, 2.45f, -3.95f);
+        public const string NomeDosFechamentos = "Fechamentos do prédio";
+        /// <summary>Oito barras verticais de 2,8 m no modelo, em (−0,86; 1,4; 0,52), entre a copa e o corredor: saem de cena.</summary>
+        public const string NomeDasBarrasDaCopa = "Cube.017";
+        /// <summary>
+        /// A parede do corredor (x 0,46 a 0,69) tem um vão aberto até o teto na porta da Sala 2 (z −4,45 a −3,45): este bloco fecha a parte de cima da porta,
+        /// de 2,06 a 2,76 m, e dá parede para a placa da SALA 2 ficar colada.
+        /// </summary>
+        public static readonly Bounds VergaDaPorta = new Bounds(new Vector3(.575f, 2.41f, -3.95f), new Vector3(.23f, .70f, 1.04f));
+        /// <summary>O vão da antiga sala de estudos (Sala B, z −8,6 a −7,7), com a mesma espessura da parede do corredor, do chão ao teto.</summary>
+        public static readonly Bounds FechamentoDaSalaB = new Bounds(new Vector3(.575f, 1.375f, -8.15f), new Vector3(.23f, 2.75f, 1.06f));
         /// <summary>Divisória da Sala 2 (retirada): bloco de x −1,117 a −0,89 e z −4,742 a −3,416 (com um dente de 7 cm até x −0,817), de 0 a 2,8 m. A caixa a envolve com folga.</summary>
         public static readonly Bounds DivisoriaDaSala2 = new Bounds(new Vector3(-.97f, 1.4f, -4.08f), new Vector3(.34f, 2.82f, 1.36f));
         /// <summary>Nome do objeto com a malha Base do prédio na cena.</summary>

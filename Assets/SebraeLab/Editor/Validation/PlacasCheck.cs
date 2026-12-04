@@ -268,12 +268,11 @@ namespace SebraeLab.Editor
             foreach (var solta in giradoras)
             {
                 float altura = cabeca.position.y - solta.transform.position.y;
-                CabecaComDesvio(cabeca, solta, 90f, altura);
-                yield return null;
-                yield return null;
+                CabecaComDesvio(cabeca, solta, 60f, altura);
+                yield return new WaitForSeconds(.6f); // o giro tem velocidade máxima
                 float desvio = Mathf.Abs(Mathf.DeltaAngle(solta.transform.eulerAngles.y, solta.GuinadaDeRepouso));
                 r.Check(solta.viraParaQuemOlha && !solta.ColadaEmParede && desvio > 1f,
-                    $"\"{Linha(solta.Frente.text)}\" gira: ao deslocar a cabeça a 90° do repouso, desvio de {desvio:0.#}°");
+                    $"\"{Linha(solta.Frente.text)}\" gira: ao deslocar a cabeça a 60° do repouso, desvio de {desvio:0.#}°");
             }
             cabeca.SetPositionAndRotation(posicao, rotacao);
             yield return null;
@@ -297,20 +296,31 @@ namespace SebraeLab.Editor
 
                 // A 40° do eixo, dentro do limite: a placa tem de acompanhar.
                 CabecaComDesvio(cabeca, sujeito, 40f, altura);
-                yield return null;
-                yield return null;
+                yield return new WaitForSeconds(.6f);
                 var deLonge = sujeito.transform.position - cabeca.position;
                 deLonge.y = 0f;
                 float alinhamento = Vector3.Dot(sujeito.transform.forward, deLonge.normalized);
                 r.Check(alinhamento > .9f, $"ao deslocar a cabeça, a frente da placa aponta para longe dela (alinhamento {alinhamento:0.###})");
 
-                // Do outro lado, a 1,5 m: o desejado está a 180° e o giro para no limite.
+                // Bem atrás, a 1,5 m: a placa não fica de lado; volta ao repouso e mostra o verso de frente.
                 cabeca.position = sujeito.transform.position + frenteDeRepouso * 1.5f + new Vector3(0f, altura, 0f);
-                yield return null;
-                yield return null;
+                yield return new WaitForSeconds(.6f);
                 float desvio = Mathf.Abs(Mathf.DeltaAngle(sujeito.transform.eulerAngles.y, sujeito.GuinadaDeRepouso));
-                r.Check(desvio <= Placa.LimiteDoGiro + .5f, $"do outro lado, o giro não passa do limite ({desvio:0.#}° do repouso, limite {Placa.LimiteDoGiro}°)");
-                r.Check(desvio >= Placa.LimiteDoGiro - .5f, $"do outro lado, o giro chega ao limite ({desvio:0.#}°)");
+                r.Check(desvio < 1f, $"bem atrás da placa, ela mostra o verso de frente, sem ficar de lado ({desvio:0.#}° do repouso)");
+                // Atrás e de viés (40° do eixo de trás): o verso acompanha a cabeça, como a frente faz.
+                var deTras = Quaternion.Euler(0f, sujeito.GuinadaDeRepouso + 180f + 40f, 0f) * Vector3.forward;
+                cabeca.position = sujeito.transform.position - deTras * 1.5f + new Vector3(0f, altura, 0f);
+                yield return new WaitForSeconds(.6f);
+                var ateACabeca = cabeca.position - sujeito.transform.position;
+                ateACabeca.y = 0f;
+                float doVerso = Vector3.Dot(sujeito.transform.forward, ateACabeca.normalized);
+                r.Check(doVerso > .9f, $"atrás e de viés, o verso aponta para a cabeça (alinhamento {doVerso:0.###})");
+                // Logo abaixo da placa (a 0,5 m no plano do chão), ela segura o ângulo em vez de rodar.
+                float antes = sujeito.transform.eulerAngles.y;
+                cabeca.position = sujeito.transform.position + Quaternion.Euler(0f, sujeito.GuinadaDeRepouso + 90f, 0f) * Vector3.forward * .5f + new Vector3(0f, altura, 0f);
+                yield return new WaitForSeconds(.6f);
+                float rodou = Mathf.Abs(Mathf.DeltaAngle(antes, sujeito.transform.eulerAngles.y));
+                r.Check(rodou < .01f, $"logo abaixo da placa, ela não roda ({rodou:0.##}°)");
             }
             cabeca.SetPositionAndRotation(posicao, rotacao);
             if (teste) Object.Destroy(teste);

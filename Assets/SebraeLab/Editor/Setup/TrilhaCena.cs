@@ -38,6 +38,8 @@ namespace SebraeLab.Editor
             RemoverDivisoriaDaSala2();
             MoverGeladeira();
             MontarCubiculo();
+            MontarFechamentos();
+            Achar(PlantaDaTrilha.NomeDasBarrasDaCopa).gameObject.SetActive(false); // as barras verticais diante da copa
             // A porta de vidro dos fundos sai de cena: só a porta da descompressão fica travada até o fim do expediente.
             Achar(PlantaDaTrilha.NomeDaPortaDeVidro).gameObject.SetActive(false);
             EditorSceneManager.MarkSceneDirty(cena);
@@ -87,6 +89,30 @@ namespace SebraeLab.Editor
             var g = Achar("Geladeira");
             var caixa = LimitesDoObjeto(g.gameObject);
             g.position += new Vector3(PlantaDaTrilha.FaceOesteDoNicho - caixa.min.x, 0f, PlantaDaTrilha.CentroDoNichoEmZ - caixa.center.z); // a caixa, não o pivô
+            Physics.SyncTransforms();
+        }
+
+        /// <summary>
+        /// Blocos de parede com o material das paredes do prédio: a verga sobre a porta da Sala 2 e o fechamento do vão da Sala B.
+        /// Pode ser rodado de novo: apaga a raiz da rodada anterior.
+        /// </summary>
+        static void MontarFechamentos()
+        {
+            var antiga = Object.FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None).FirstOrDefault(t => t.name == PlantaDaTrilha.NomeDosFechamentos);
+            if (antiga) Object.DestroyImmediate(antiga.gameObject);
+            var paredes = AssetDatabase.LoadAssetAtPath<Material>("Assets/SebraeLab/Environment/Materials/Paredes.mat");
+            if (!paredes) throw new InvalidOperationException("Material das paredes ausente.");
+            var raiz = new GameObject(PlantaDaTrilha.NomeDosFechamentos).transform;
+            foreach (var (nome, limites) in new[] { ("Verga da porta da Sala 2", PlantaDaTrilha.VergaDaPorta), ("Parede do vão da Sala B", PlantaDaTrilha.FechamentoDaSalaB) })
+            {
+                var bloco = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                bloco.name = nome;
+                bloco.transform.SetParent(raiz, false);
+                bloco.transform.position = limites.center;
+                bloco.transform.localScale = limites.size;
+                bloco.GetComponent<MeshRenderer>().sharedMaterial = paredes;
+                GameObjectUtility.SetStaticEditorFlags(bloco, StaticEditorFlags.BatchingStatic | StaticEditorFlags.OccluderStatic | StaticEditorFlags.OccludeeStatic);
+            }
             Physics.SyncTransforms();
         }
 

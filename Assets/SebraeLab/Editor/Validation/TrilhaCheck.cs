@@ -428,6 +428,22 @@ namespace SebraeLab.Editor
                 bool bateu = Physics.Raycast(new Vector3(-1.0f, y, -4.3f), Vector3.forward, out var h, 1.5f, ~0, QueryTriggerInteraction.Ignore);
                 r.Check(bateu && h.point.z > -3.5f && h.point.z < -3.38f, $"a parede norte da Sala 2 fecha em x −1,0, altura {y} ({(bateu ? h.point.z.ToString("0.###") : "sem parede")})");
             }
+            // Fechamentos: a verga sobre a porta da Sala 2 (a placa fica colada nela) e o vão da antiga sala de estudos.
+            foreach (var (nome, ponto) in new[] { ("sobre a porta da Sala 2", new Vector3(2f, 2.4f, -3.95f)), ("na antiga sala de estudos, baixo", new Vector3(2f, .5f, -8.15f)),
+                         ("na antiga sala de estudos, meio", new Vector3(2f, 1.4f, -7.9f)), ("na antiga sala de estudos, alto", new Vector3(2f, 2.4f, -8.4f)) })
+            {
+                bool parede = Physics.Raycast(ponto, Vector3.left, out var bate, 2f, ~0, QueryTriggerInteraction.Ignore);
+                r.Check(parede && Mathf.Abs(bate.point.x - .69f) < .02f, $"parede fechada {nome}: o raio para oeste para na face do corredor ({(parede ? bate.point.x.ToString("0.###") : "passou")})");
+            }
+            var barras = GameObject.Find("SebraeLab - Ambiente/01 - Arquitetura/" + PlantaDaTrilha.NomeDasBarrasDaCopa);
+            int barrasNoCaminho = 0;
+            foreach (float z in new[] { .45f, .6f })
+                foreach (float y in new[] { .3f, 1.4f, 2.5f })
+                    if (Physics.Raycast(new Vector3(1f, y, z), Vector3.left, 1.5f, ~0, QueryTriggerInteraction.Ignore)) barrasNoCaminho++;
+            r.Check(barras && !barras.activeSelf && barrasNoCaminho == 0, $"as barras diante da copa saíram de cena (ativas: {barras && barras.activeSelf}, raios que ainda batem: {barrasNoCaminho})");
+            var placaSala2 = Object.FindObjectsByType<Placa>(FindObjectsInactive.Include, FindObjectsSortMode.None).FirstOrDefault(p => p.Frente && p.Frente.text == "SALA 2");
+            r.Check(placaSala2 && placaSala2.ColadaEmParede && Mathf.Abs(placaSala2.transform.position.x - .71f) < .005f,
+                $"a placa SALA 2 está colada na parede do corredor (x {(placaSala2 ? placaSala2.transform.position.x.ToString("0.###") : "ausente")}, colada {placaSala2 && placaSala2.ColadaEmParede})");
             // 4. Chão e teto sem buraco no lugar dela.
             bool piso = Physics.Raycast(new Vector3(-1.0f, 1.5f, -4.3f), Vector3.down, out var chao, 3f, ~0, QueryTriggerInteraction.Ignore);
             r.Check(piso && chao.point.y < .05f && chao.point.y > -.05f, "piso inteiro no lugar da divisória");
@@ -1444,6 +1460,14 @@ namespace SebraeLab.Editor
             r.Check(entregues == 6 && etapas.Em(EtapaExpediente.Descompressao) && day.PortaDosFundosAberta,
                 $"os seis itens entregues concluem a organização e a descompressão está liberada ({entregues} de 6, etapa {etapas.Atual})");
             yield return null; yield return null; yield return null;
+            // As cadeiras entregues ficam de frente para a mesa: o encosto está do lado oposto a ela.
+            foreach (var cadeira in corpos.Where(b => b.name == "Cadeira"))
+            {
+                var encosto = cadeira.transform.Find("Encosto");
+                var mesaMaisPerto = PlantaDaTrilha.Mesas.OrderBy(m => Distancia2D(m, cadeira.position)).First();
+                r.Check(encosto && Distancia2D(encosto.position, mesaMaisPerto) > Distancia2D(cadeira.position, mesaMaisPerto) + .1f,
+                    $"cadeira em {Fmt(cadeira.position)}: o assento fica de frente para a mesa e o encosto do lado oposto");
+            }
             var noFim = AlvoComGerenteConcluido(mission);
             r.Check(noFim.Frase == "Entrar na descompressão" && Vector3.Distance(noFim.Ponto, PlantaDaTrilha.AlvoDaPortaDaDescompressao) < .01f,
                 $"no fim, o marcador diz \"{noFim.Frase}\" e fica sobre a porta da descompressão");
