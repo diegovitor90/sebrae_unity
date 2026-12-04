@@ -26,10 +26,11 @@ namespace SebraeLab.Editor
             var cena = EditorSceneManager.OpenScene(ManagerMissionSetup.MissionScene);
             var missao = Object.FindFirstObjectByType<ManagerMission>();
             if (!missao || !missao.manager) throw new InvalidOperationException("ManagerMission ou gerente ausente na cena.");
-            missao.manager.position = PlantaDaTrilha.Gerente;
+            missao.manager.SetPositionAndRotation(PlantaDaTrilha.Gerente, Quaternion.Euler(0f, PlantaDaTrilha.GuinadaDoGerente, 0f));
             Achar("Ponto do gerente").position = PlantaDaTrilha.Gerente + Vector3.up * .008f;
-            Achar("Identificacao do gerente").position = PlantaDaTrilha.IdentificacaoDoGerente;
-            Achar("Conversa com o gerente").position = PlantaDaTrilha.CaixaDeConversa;
+            DeFrenteParaOFeixe(Achar("Identificacao do gerente"), PlantaDaTrilha.IdentificacaoDoGerente);
+            DeFrenteParaOFeixe(Achar("Conversa com o gerente"), PlantaDaTrilha.CaixaDeConversa);
+            Achar("Jogador VR - Recepcao").SetPositionAndRotation(PlantaDaTrilha.Nascimento, Quaternion.Euler(0f, PlantaDaTrilha.GuinadaDoNascimento, 0f));
             PosicionarMesaDoGerente();
             MontarFachada();
             var vidro = Achar(PlantaDaTrilha.NomeDaPortaDeVidro).gameObject;
@@ -46,25 +47,29 @@ namespace SebraeLab.Editor
         }
 
         /// <summary>
-        /// Põe a mesa da recepção entre quem nasce e o gerente, girada 90° para ocupar menos de x, e deixa o gerente atrás
-        /// dela (a oeste). Pode ser rodado de novo: se a mesa já está no lugar, não faz nada.
+        /// Devolve a mesa da recepção à pose que ela tem no modelo do prédio, com a raiz onde o EnvironmentSetup a pôs. O
+        /// gerente fica atrás dela, pelas medidas da planta. Pode ser rodado de novo.
         /// </summary>
         static void PosicionarMesaDoGerente()
         {
             var mesa = Achar(PlantaDaTrilha.NomeDaMesaDoGerente);
-            Bounds Caixa()
-            {
-                var renders = mesa.GetComponentsInChildren<Renderer>();
-                var b = renders[0].bounds;
-                foreach (var x in renders) b.Encapsulate(x.bounds);
-                return b;
-            }
-            var alvo = PlantaDaTrilha.MesaDoGerente;
-            var caixa = Caixa();
-            if (new Vector2(caixa.center.x - alvo.x, caixa.center.z - alvo.z).magnitude < .05f) return;
-            mesa.RotateAround(caixa.center, Vector3.up, PlantaDaTrilha.GiroDaMesaDoGerente);
-            caixa = Caixa();
-            mesa.position += new Vector3(alvo.x - caixa.center.x, 0f, alvo.z - caixa.center.z);
+            var modelo = AssetDatabase.LoadAssetAtPath<GameObject>(PlantaDaTrilha.ModeloDoPredio);
+            if (!modelo) throw new InvalidOperationException("Modelo do prédio ausente: " + PlantaDaTrilha.ModeloDoPredio);
+            var original = modelo.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == PlantaDaTrilha.NomeDaMesaDoGerente);
+            if (!original) throw new InvalidOperationException("A mesa não está no modelo do prédio: " + PlantaDaTrilha.NomeDaMesaDoGerente);
+            mesa.SetPositionAndRotation(PlantaDaTrilha.OrigemDoModelo + (original.position - modelo.transform.position), original.rotation);
+        }
+
+        /// <summary>Põe uma placa ou caixa no lugar e a vira para ser lida por quem está no feixe do gerente.</summary>
+        static void DeFrenteParaOFeixe(Transform placa, Vector3 posicao)
+        {
+            var leitura = posicao - PlantaDaTrilha.FeixeDoGerente;
+            leitura.y = 0f;
+            placa.rotation = Quaternion.LookRotation(leitura);
+            // Numa RectTransform fora de Canvas, a cena grava x e y em anchoredPosition: mexer só em position não fica salvo.
+            var local = placa.parent ? placa.parent.InverseTransformPoint(posicao) : posicao;
+            if (placa is RectTransform retangulo) retangulo.anchoredPosition3D = local;
+            else placa.localPosition = local;
         }
 
         static Transform Achar(string nome)
