@@ -48,6 +48,10 @@ namespace SebraeLab.Editor.Validation
             {
                 if (!EditorApplication.isPlayingOrWillChangePlaymode)
                 {
+                    // Em batch (Unity aberto pela linha de comando) a cena da missão não vem aberta, e o teste esperaria
+                    // para sempre por um ManagerMission que não existe.
+                    if (UnityEngine.SceneManagement.SceneManager.GetActiveScene().path != ManagerMissionSetup.MissionScene)
+                        UnityEditor.SceneManagement.EditorSceneManager.OpenScene(ManagerMissionSetup.MissionScene);
                     SessionState.SetBool(PrefAntesKey, EditorPrefs.GetBool(ManagerMission.ChaveModoSimuladorXR, false));
                     EditorPrefs.SetBool(ManagerMission.ChaveModoSimuladorXR, true);
                     EditorApplication.EnterPlaymode();

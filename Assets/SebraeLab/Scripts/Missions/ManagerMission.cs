@@ -68,6 +68,12 @@ namespace SebraeLab.Missions
                 gameObject.AddComponent<DesktopPlayer>().Initialize(this);
                 return;
             }
+            // Por padrão o Input System desliga aparelhos sem suporte a segundo plano quando o editor perde o foco
+            // (Alt+Tab, outra janela), e os controles simulados somem. Só neste modo, no editor e em memória, o foco é
+            // ignorado e todo input vai para o jogo (o simulador lê teclado e mouse mesmo com outra janela do editor
+            // selecionada). A build do Quest não passa por aqui. Conferido por Verificação → Controles do Quest 2.
+            UnityEngine.InputSystem.InputSystem.settings.backgroundBehavior = UnityEngine.InputSystem.InputSettings.BackgroundBehavior.IgnoreFocus;
+            UnityEngine.InputSystem.InputSystem.settings.editorInputBehaviorInPlayMode = UnityEngine.InputSystem.InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
             if (playerRoot) playerRoot.gameObject.SetActive(true);
             simulador.SetActive(true);
             Debug.Log("SEBRAE_SIMULADOR ligado: rig VR com XR Device Simulator.");

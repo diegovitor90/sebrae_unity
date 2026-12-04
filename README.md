@@ -60,7 +60,7 @@ Archives/SebraeLabUnityAssets.unitypackage  # Pacote original preservado
 
 ## Base técnica
 
-- **Unity 6000.0.83f1**, com alvo Meta Quest 3/3S.
+- **Unity 6000.0.83f1**, com alvo **Meta Quest 2** e os controles do Quest 2 (Touch). O manifesto OpenXR também aceita Quest, Quest Pro, Quest 3 e Quest 3S.
 - **XR Interaction Toolkit 3.0.11**, **OpenXR 1.16.1** e **Input System 1.19.0**.
 - Android **ARM64 / IL2CPP**, Vulkan, API mínima **32** e alvo **35**.
 - Texturas Android ASTC 6×6 com mipmaps; atlas até 2048 e demais texturas até 1024.

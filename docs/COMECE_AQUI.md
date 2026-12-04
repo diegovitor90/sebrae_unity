@@ -4,7 +4,7 @@
 
 - Git, Unity Hub e **Unity 6000.0.83f1**, conforme [ProjectVersion.txt](../ProjectSettings/ProjectVersion.txt).
 - Para gerar APK: Android Build Support, SDK/NDK e OpenJDK compatíveis com essa instalação do Unity.
-- Para teste real: Quest 3/3S, controles e cabo USB com transferência de dados.
+- Para teste real: Meta Quest 2, os dois controles e cabo USB com transferência de dados.
 
 As ferramentas Android não acompanham o repositório. O teste pelo simulador pode ser feito antes da instalação no headset.
 
