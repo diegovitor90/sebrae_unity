@@ -36,9 +36,12 @@ namespace SebraeLab.Missions
 
         // ------------------------------------------------------------------ Regras puras (testadas no editor)
 
-        /// <summary>Altura do centro do losango: 40 cm acima do alvo, sem passar do teto do marcador (o topo, com o balanço, fica em 2,65 m).</summary>
-        public static float AlturaDoCentro(float yDoAlvo) =>
-            Mathf.Min(yDoAlvo + Elevacao, AlturaMaxima - AlturaDoLosango / 2f - Balanco);
+        /// <summary>
+        /// Altura do centro do losango: 40 cm acima do alvo, sem passar do teto do marcador. O topo (centro mais meia altura na
+        /// escala atual mais o balanço) nunca passa de 2,65 m, em qualquer escala.
+        /// </summary>
+        public static float AlturaDoCentro(float yDoAlvo, float escala = 1f) =>
+            Mathf.Min(yDoAlvo + Elevacao, AlturaMaxima - AlturaDoLosango / 2f * escala - Balanco);
 
         /// <summary>A menos de 1,5 m: 60%. De 3 m em diante cresce até o dobro, para a frase continuar legível de longe.</summary>
         public static float EscalaPorDistancia(float distancia) =>
@@ -142,7 +145,7 @@ namespace SebraeLab.Missions
             Opacidade = Mathf.MoveTowards(Opacidade, opacidadeAlvo, VelocidadeDaTransicao * Time.deltaTime);
 
             float balanco = Balanco * Mathf.Sin(Time.time * 2f * Mathf.PI / Ciclo);
-            float y = AlturaDoCentro(Ponto.y) + balanco;
+            float y = AlturaDoCentro(Ponto.y, Escala) + balanco; // Escala já é a suavizada: o losango desce junto com o crescimento, sem degrau
             var centro = new Vector3(Ponto.x, y, Ponto.z);
             Losango.position = centro;
             Losango.rotation = Quaternion.Euler(0f, Time.time * GiroDoLosango, 0f);

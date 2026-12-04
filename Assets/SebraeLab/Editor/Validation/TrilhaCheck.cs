@@ -209,6 +209,19 @@ namespace SebraeLab.Editor
             r.Check(podeConversar, "parado na parada do gerente, diante da mesa, dá para conversar com o gerente (distância e linha de visão)");
             r.Check(Caminho(mission, PlantaDaTrilha.Nascimento, PlantaDaTrilha.ParadaDoGerente, out var ateOGerente), $"do nascimento à parada do gerente ({ateOGerente:0.#} m)");
             r.Check(Caminho(mission, PlantaDaTrilha.ParadaDoGerente, PlantaDaTrilha.ParadaDaPortaDaSala2, out var dali), $"do gerente à porta da Sala 2, contornando a mesa ({dali:0.#} m)");
+
+            // Marcador no começo: sobre o gerente, com a etiqueta só quando ele está à vista. Aqui o estado é sempre FindManager.
+            var marcador = AcharObjeto("Marcador do objetivo") ? AcharObjeto("Marcador do objetivo").GetComponent<MarcadorDoObjetivo>() : null;
+            r.Check(marcador, "o marcador existe na abertura");
+            if (!marcador) yield break;
+            yield return null; yield return null;
+            r.Check(Vector3.Distance(marcador.Ponto, PlantaDaTrilha.AlvoDoGerente) < .01f && marcador.Frase == "Falar com o gerente",
+                $"abertura: marcador sobre o gerente ({marcador.Frase})");
+            ColocarJogador(mission, PlantaDaTrilha.ParadaDoGerente); yield return new WaitForSeconds(.5f);
+            r.Check(marcador.EtiquetaVisivel, "do ponto de conversa, o gerente está à vista: a etiqueta aparece");
+            ColocarJogador(mission, new Vector3(-2.2f, 0f, -4.75f)); yield return new WaitForSeconds(.5f); // dentro da Sala 2, longe, com paredes no meio
+            r.Check(!marcador.EtiquetaVisivel, "de dentro da Sala 2, o gerente está atrás de paredes: a etiqueta some");
+            ColocarJogador(mission, PlantaDaTrilha.Nascimento); yield return null;
         }
 
         static bool DaFachada(Collider c) => c && c.transform.parent && c.transform.parent.name == PlantaDaTrilha.NomeDaFachada;
@@ -385,6 +398,8 @@ namespace SebraeLab.Editor
             r.Check(Mathf.Abs(MarcadorDoObjetivo.AlturaDoCentro(1.0f) - 1.4f) < .001f, "alvo a 1,0 m: centro do losango a 1,4 m");
             float teto = MarcadorDoObjetivo.AlturaMaxima - MarcadorDoObjetivo.AlturaDoLosango / 2f - MarcadorDoObjetivo.Balanco;
             r.Check(Mathf.Abs(MarcadorDoObjetivo.AlturaDoCentro(2.4f) - teto) < .001f, "alvo alto: o centro para no teto do marcador");
+            float topoEscala2 = MarcadorDoObjetivo.AlturaDoCentro(2.4f, 2f) + MarcadorDoObjetivo.AlturaDoLosango / 2f * 2f + MarcadorDoObjetivo.Balanco;
+            r.Check(Mathf.Abs(topoEscala2 - MarcadorDoObjetivo.AlturaMaxima) < .001f, $"alvo alto, escala 2: o topo com o balanço fica em {MarcadorDoObjetivo.AlturaMaxima} m ({topoEscala2:0.###})");
             r.Check(MarcadorDoObjetivo.EscalaPorDistancia(1.4f) == .6f && MarcadorDoObjetivo.OpacidadePorDistancia(1.4f) == .4f, "a menos de 1,5 m: 60% e 40%");
             r.Check(MarcadorDoObjetivo.EscalaPorDistancia(1.6f) >= 1f && MarcadorDoObjetivo.OpacidadePorDistancia(1.6f) == 1f, "a mais de 1,5 m: tamanho cheio e opaco");
             r.Check(MarcadorDoObjetivo.EscalaPorDistancia(30f) <= 2f, "de longe, o tamanho não passa do dobro");
@@ -392,28 +407,34 @@ namespace SebraeLab.Editor
             yield return null; yield return null;
             var alvoDaGuia = GuiaDaTrilha.Alvo(mission.day.Estado());
             r.Check(Vector3.Distance(marcador.Ponto, alvoDaGuia.Ponto) < .01f && marcador.Frase == alvoDaGuia.Frase, $"o marcador está onde a guia manda ({marcador.Frase})");
-            // No começo (as seções seguintes avançam a missão): marcador sobre o gerente.
-            bool noComeco = mission.State == ManagerMissionState.FindManager;
-            r.Check(!noComeco || (Vector3.Distance(marcador.Ponto, PlantaDaTrilha.AlvoDoGerente) < .01f && marcador.Frase == "Falar com o gerente"),
-                $"abertura: marcador sobre o gerente ({marcador.Frase})");
-            float yDoTopo = marcador.Losango.GetComponent<Renderer>().bounds.max.y;
-            r.Check(yDoTopo <= MarcadorDoObjetivo.AlturaMaxima + .001f, $"o topo do losango fica abaixo de {MarcadorDoObjetivo.AlturaMaxima} m ({yDoTopo:0.###})");
             r.Check(Distancia2D(marcador.Losango.position, marcador.Ponto) < .01f, "o losango fica na vertical do alvo");
-            // Etiqueta: com o alvo à vista aparece; atrás da parede some
-            if (noComeco)
+            // O topo do losango nunca passa de 2,65 m, nem de perto (escala pequena) nem de longe (escala 2): mede o maior topo em dois ciclos do balanço.
+            foreach (var (nome, minimo) in new[] { ("a 6 m ou mais", 6f), ("a 3 m ou mais", 3f) })
             {
-                ColocarJogador(mission, PlantaDaTrilha.ParadaDoGerente); yield return new WaitForSeconds(.5f);
-                r.Check(marcador.EtiquetaVisivel, "do ponto de conversa, o gerente está à vista: a etiqueta aparece");
-                ColocarJogador(mission, new Vector3(-2.2f, 0f, -4.75f)); yield return new WaitForSeconds(.5f); // dentro da Sala 2, longe, com paredes no meio
-                r.Check(!marcador.EtiquetaVisivel, "de dentro da Sala 2, o gerente está atrás de paredes: a etiqueta some");
+                var lugar = LugarLongeDo(marcador.Ponto, minimo);
+                if (!lugar.HasValue) { r.Info($"sem ponto conhecido {nome} do marcador; teste do topo pulado"); continue; }
+                ColocarJogador(mission, lugar.Value); yield return new WaitForSeconds(1f);
+                float maiorTopo = 0f;
+                for (int i = 0; i < 40; i++) { maiorTopo = Mathf.Max(maiorTopo, marcador.Losango.GetComponent<Renderer>().bounds.max.y); yield return new WaitForSeconds(.1f); }
+                r.Check(maiorTopo <= MarcadorDoObjetivo.AlturaMaxima + .001f,
+                    $"o topo do losango fica abaixo de {MarcadorDoObjetivo.AlturaMaxima} m, {nome} (escala {marcador.Escala:0.##}, topo {maiorTopo:0.###})");
             }
             // Perto
-            ColocarJogador(mission, PlantaDaTrilha.ParadaDoGerente); yield return new WaitForSeconds(.5f);
+            var distante = LugarLongeDo(marcador.Ponto, 3f) ?? PlantaDaTrilha.Nascimento;
+            ColocarJogador(mission, distante); yield return new WaitForSeconds(.5f);
             float longe = marcador.Escala;
             ColocarJogador(mission, marcador.Ponto - new Vector3(.5f, marcador.Ponto.y, 0f)); yield return new WaitForSeconds(1.2f);
             r.Check(marcador.Escala <= .65f && marcador.Opacidade <= .45f, $"a menos de 1,5 m, encolhe e esmaece ({marcador.Escala:0.##}; {marcador.Opacidade:0.##})");
             r.Check(longe > marcador.Escala, $"de longe é maior que de perto ({longe:0.##} contra {marcador.Escala:0.##})");
             ColocarJogador(mission, PlantaDaTrilha.Nascimento); yield return null;
+        }
+
+        /// <summary>Primeiro ponto conhecido do prédio a pelo menos <c>minimo</c> metros do alvo, no plano do chão; nulo se nenhum serve.</summary>
+        static Vector3? LugarLongeDo(Vector3 alvo, float minimo)
+        {
+            foreach (var p in new[] { PlantaDaTrilha.Nascimento, PlantaDaTrilha.ParadaDaPortaDaSala2, PlantaDaTrilha.ParadaDoPires, PlantaDaTrilha.ParadaDoMural, PlantaDaTrilha.ParadaDaBancada })
+                if (Distancia2D(p, alvo) >= minimo) return p;
+            return null;
         }
 
         /// <summary>Põe a cabeça do jogador em (x, z) do chão, mantendo a altura dos olhos; o rig é movido pela pessoa que joga, aqui só no teste.</summary>
