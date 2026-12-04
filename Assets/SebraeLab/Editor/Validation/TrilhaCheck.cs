@@ -125,11 +125,32 @@ namespace SebraeLab.Editor
             r.Check(caixa && Vector3.Distance(caixa.position, PlantaDaTrilha.CaixaDeConversa) < .05f,
                 $"caixa de conversa em {(caixa ? Fmt(caixa.position) : "lugar nenhum")}");
             var olho = PlantaDaTrilha.Nascimento + Vector3.up * 1.62f;
-            var olhar = Quaternion.Euler(0f, 270f, 0f) * Vector3.forward; // quem nasce olha para oeste
+            var rigDeVR = AcharObjeto("Jogador VR - Recepcao");
+            r.Check(rigDeVR && Mathf.Abs(Mathf.DeltaAngle(rigDeVR.eulerAngles.y, PlantaDaTrilha.GuinadaDoNascimento)) < 1f,
+                $"quem nasce fica virado para o gerente (guinada {(rigDeVR ? rigDeVR.eulerAngles.y : float.NaN):0.#}°)");
+            var olhar = Quaternion.Euler(0f, PlantaDaTrilha.GuinadaDoNascimento, 0f) * Vector3.forward;
             float aGerente = GuiaDaTrilha.AnguloHorizontal(olho, olhar, mission.manager.position);
             float aCaixa = caixa ? GuiaDaTrilha.AnguloHorizontal(olho, olhar, caixa.position) : 999f;
-            r.Check(Mathf.Abs(aGerente) < 30f && Mathf.Abs(aCaixa) < 30f, $"gerente ({aGerente:0}°) e caixa ({aCaixa:0}°) na frente de quem nasce");
-            r.Check(aGerente > 0f && aCaixa < 0f, "gerente à direita e caixa à esquerda do centro da visão");
+            r.Check(Mathf.Abs(aGerente) < 5f, $"o gerente fica no centro da visão de quem nasce ({aGerente:0}°)");
+            r.Check(Mathf.Abs(aCaixa) < 40f && aCaixa > aGerente, $"a caixa de conversa fica à direita do gerente, no campo de visão ({aCaixa:0}°)");
+            if (caixa)
+            {
+                var cantos = new Vector3[4];
+                caixa.GetComponent<RectTransform>().GetWorldCorners(cantos);
+                float folgaAngular = cantos.Min(c => Mathf.Abs(GuiaDaTrilha.AnguloHorizontal(olho, olhar, c) - aGerente));
+                r.Check(folgaAngular > 8f, $"a caixa não cobre o gerente para quem nasce (borda a {folgaAngular:0}° dele)");
+                var paraACaixa = Chao(caixa.position - PlantaDaTrilha.FeixeDoGerente).normalized;
+                r.Check(Vector3.Dot(Chao(caixa.forward).normalized, paraACaixa) > .98f, "a caixa fica de frente para quem está no feixe do gerente");
+                var rt = caixa.GetComponent<RectTransform>();
+                var meio = Vector3.Scale(rt.rect.size, caixa.lossyScale) / 2f;
+                var tocados = Physics.OverlapBox(caixa.position, new Vector3(meio.x, meio.y, .05f), caixa.rotation, ~0, QueryTriggerInteraction.Ignore)
+                    .Where(c => !c.transform.IsChildOf(mission.playerRoot) && !c.transform.IsChildOf(caixa)).Select(c => c.name).Distinct().ToList();
+                r.Check(tocados.Count == 0, tocados.Count == 0 ? "a caixa de conversa não encosta em móvel, vidro nem parede" : "a caixa de conversa encosta em: " + string.Join(", ", tocados));
+            }
+            var placaDoNome = AcharObjeto("Identificacao do gerente");
+            r.Check(placaDoNome && Distancia2D(placaDoNome.position, mission.manager.position) < .03f
+                && Vector3.Dot(Chao(placaDoNome.forward).normalized, Chao(placaDoNome.position - PlantaDaTrilha.FeixeDoGerente).normalized) > .98f,
+                "a placa com o nome fica sobre o gerente, de frente para quem está no feixe");
 
             bool bateu = Physics.Raycast(olho, Vector3.right, out var hit, 10f, ~0, QueryTriggerInteraction.Ignore);
             r.Check(bateu && DaFachada(hit.collider), $"o raio para leste bate na parede transparente ({(bateu ? hit.collider.name : "nada")})");
@@ -142,23 +163,36 @@ namespace SebraeLab.Editor
             r.Check(trechos && trechos.GetComponentsInChildren<BoxCollider>().All(c => c.enabled && !c.isTrigger && !c.GetComponent<Renderer>()),
                 "a parede da fachada só tem colisores, sem nada visível");
 
-            // Gerente atrás de uma mesa (ata da reunião): a mesa fica entre quem nasce e o gerente, sem bater em nada, e a conversa continua possível.
+            // Gerente atrás da mesa da recepção, que volta ao lugar e ao ângulo do modelo original. A mesa é girada (cerca de 55°):
+            // as medidas seguem o retângulo dela, não a caixa alinhada aos eixos, cujo lado cai na quina da mesa.
             var mesa = AcharObjeto(PlantaDaTrilha.NomeDaMesaDoGerente);
-            var caixaDaMesa = mesa ? Limites(mesa.gameObject) : new Bounds();
-            r.Check(mesa && Distancia2D(caixaDaMesa.center, PlantaDaTrilha.MesaDoGerente) < .1f,
-                $"a mesa do gerente está em {(mesa ? Fmt(caixaDaMesa.center) : "lugar nenhum")}");
-            var daMesa = mesa ? Physics.OverlapBox(caixaDaMesa.center, caixaDaMesa.extents * .8f, Quaternion.identity, ~0, QueryTriggerInteraction.Ignore)
+            var modelo = AssetDatabase.LoadAssetAtPath<GameObject>(PlantaDaTrilha.ModeloDoPredio);
+            var original = modelo ? modelo.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == PlantaDaTrilha.NomeDaMesaDoGerente) : null;
+            var malhaDaMesa = original && original.GetComponent<MeshFilter>() ? original.GetComponent<MeshFilter>().sharedMesh : null;
+            bool temMesa = RetanguloDaMesa(mesa, malhaDaMesa, out var centroDaMesa, out var comprido, out var fundo, out var meioComprido, out var meiaProfundidade);
+            r.Check(temMesa && Distancia2D(centroDaMesa, PlantaDaTrilha.MesaDoGerente) < .03f,
+                $"a mesa do gerente está em {(temMesa ? Fmt(centroDaMesa) : "lugar nenhum")}");
+            r.Check(mesa && original && Quaternion.Angle(mesa.rotation, original.rotation) < .5f, "a mesa está no ângulo do modelo original");
+            r.Check(temMesa && meioComprido > meiaProfundidade * 1.5f, $"a mesa mede {meioComprido * 2f:0.##} x {meiaProfundidade * 2f:0.##} m");
+            // No tampo: embaixo dele a mesa é oca, e o colisor de malha só existe nas faces.
+            var daMesa = mesa ? Physics.OverlapBox(centroDaMesa + Vector3.up * .71f, new Vector3(.3f, .04f, .3f), Quaternion.identity, ~0, QueryTriggerInteraction.Ignore)
                 .Where(c => c.transform.IsChildOf(mesa) || c.transform == mesa).ToList() : new List<Collider>();
             r.Check(daMesa.Count > 0, "a mesa tem colisor (sem ele, a mesa não barra o andar: ponha um BoxCollider nela)");
-            var vistaDeCima = new Ray(new Vector3(PlantaDaTrilha.Nascimento.x, caixaDaMesa.center.y, PlantaDaTrilha.Nascimento.z),
-                (new Vector3(mission.manager.position.x, caixaDaMesa.center.y, mission.manager.position.z)
-                    - new Vector3(PlantaDaTrilha.Nascimento.x, caixaDaMesa.center.y, PlantaDaTrilha.Nascimento.z)).normalized);
-            r.Check(mesa && caixaDaMesa.IntersectRay(vistaDeCima, out var aMesa) && aMesa < Distancia2D(PlantaDaTrilha.Nascimento, mission.manager.position),
-                "a mesa fica entre quem nasce e o gerente");
-            float atras = caixaDaMesa.min.x - PlantaDaTrilha.Gerente.x;
-            r.Check(mesa && atras > .2f && atras < .7f, $"o gerente fica {atras:0.##} m atrás da mesa (entre 0,2 e 0,7 m)");
-            var outros = mesa ? Physics.OverlapBox(caixaDaMesa.center + Vector3.up * .15f, new Vector3(caixaDaMesa.extents.x, .1f, caixaDaMesa.extents.z) * .95f,
-                    Quaternion.identity, ~0, QueryTriggerInteraction.Ignore)
+            if (Vector3.Dot(fundo, Chao(PlantaDaTrilha.Nascimento) - centroDaMesa) > 0f) fundo = -fundo; // o fundo é o lado oposto a quem nasce
+            float frenteDoNascimento = -Vector3.Dot(Chao(PlantaDaTrilha.Nascimento) - centroDaMesa, fundo) - meiaProfundidade;
+            r.Check(temMesa && frenteDoNascimento > .3f, $"quem nasce fica diante da mesa, a {frenteDoNascimento:0.##} m da borda da frente");
+            var relativo = Chao(mission.manager.position) - centroDaMesa;
+            float desvio = Vector3.Dot(relativo, comprido);
+            float atras = Vector3.Dot(relativo, fundo) - meiaProfundidade;
+            r.Check(temMesa && Mathf.Abs(desvio) < .03f, $"o gerente fica no meio da mesa (desvio de {desvio * 100f:0} cm do centro)");
+            r.Check(temMesa && atras > .3f && atras < .6f, $"o gerente fica {atras:0.##} m atrás da borda de trás da mesa (entre 0,3 e 0,6 m)");
+            r.Check(Vector3.Dot(Chao(mission.manager.forward).normalized, -fundo) > .98f, "o gerente olha para a frente da mesa");
+            var gerenteNoChao = Chao(mission.manager.position);
+            var encostos = Physics.OverlapCapsule(gerenteNoChao + Vector3.up * .35f, gerenteNoChao + Vector3.up * 1.6f, .27f, ~0, QueryTriggerInteraction.Ignore)
+                .Where(c => !c.transform.IsChildOf(mission.manager) && !c.transform.IsChildOf(mission.playerRoot)).Select(c => c.name).Distinct().ToList();
+            r.Check(encostos.Count == 0, encostos.Count == 0 ? "o gerente não encosta em mesa, vidro nem armário" : "o gerente encosta em: " + string.Join(", ", encostos));
+            var outros = temMesa ? Physics.OverlapBox(centroDaMesa + Vector3.up * .15f, new Vector3(meioComprido, .1f, meiaProfundidade) * .95f,
+                    Quaternion.LookRotation(fundo), ~0, QueryTriggerInteraction.Ignore)
                 .Where(c => !c.transform.IsChildOf(mesa) && c.transform != mesa && !c.transform.IsChildOf(mission.playerRoot)).Select(c => c.name).Distinct().ToList() : new List<string>();
             r.Check(outros.Count == 0, outros.Count == 0 ? "a mesa não invade outro móvel" : "a mesa invade: " + string.Join(", ", outros));
             var cabecaDoJogador = mission.playerHead;
@@ -1027,6 +1061,32 @@ namespace SebraeLab.Editor
             var b = renderers[0].bounds;
             foreach (var x in renderers) b.Encapsulate(x.bounds);
             return b;
+        }
+
+        /// <summary>
+        /// Retângulo da mesa no chão, tirado da caixa da malha no espaço dela: centro, eixo comprido, eixo de profundidade
+        /// e as meias medidas. Vale para a mesa girada, ao contrário da caixa alinhada aos eixos do mundo.
+        /// </summary>
+        static bool RetanguloDaMesa(Transform mesa, Mesh malha, out Vector3 centro, out Vector3 comprido, out Vector3 profundidade,
+            out float meioComprido, out float meiaProfundidade)
+        {
+            centro = comprido = profundidade = Vector3.zero;
+            meioComprido = meiaProfundidade = 0f;
+            // A malha vem do modelo: em Play, o lote estático troca a malha da cena por uma combinada, com medidas do mundo.
+            if (!mesa || !malha) return false;
+            var t = mesa;
+            var b = malha.bounds;
+            centro = Chao(t.TransformPoint(b.center));
+            var meios = new[] {
+                t.TransformVector(new Vector3(b.extents.x, 0f, 0f)),
+                t.TransformVector(new Vector3(0f, b.extents.y, 0f)),
+                t.TransformVector(new Vector3(0f, 0f, b.extents.z)) };
+            var horizontais = meios.OrderBy(v => Mathf.Abs(v.y)).Take(2).Select(Chao).OrderByDescending(v => v.magnitude).ToArray();
+            comprido = horizontais[0].normalized;
+            meioComprido = horizontais[0].magnitude;
+            profundidade = horizontais[1].normalized;
+            meiaProfundidade = horizontais[1].magnitude;
+            return true;
         }
 
         static string Fmt(Vector3 v) => $"({v.x:0.##}; {v.y:0.##}; {v.z:0.##})";

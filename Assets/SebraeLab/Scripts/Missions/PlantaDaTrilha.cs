@@ -11,13 +11,25 @@ namespace SebraeLab.Missions
     {
         // ---------------------------------------------------------------- Abertura
         public static readonly Vector3 Nascimento = new Vector3(5.7f, 0f, 7.1f);
-        public static readonly Vector3 Gerente = new Vector3(1.85f, 0f, 7.9f);
-        public static readonly Vector3 IdentificacaoDoGerente = new Vector3(1.85f, 2.12f, 7.9f);
-        public static readonly Vector3 CaixaDeConversa = new Vector3(2.7f, 1.48f, 6.25f);
-        /// <summary>A mesa da recepção passa a ficar entre quem nasce e o gerente, girada 90°; o gerente fica atrás dela, a oeste.</summary>
+        /// <summary>Quem nasce olha para o gerente, atrás da mesa da recepção (sul-sudeste).</summary>
+        public const float GuinadaDoNascimento = 156.8f;
+        /// <summary>
+        /// A mesa da recepção fica no lugar e no ângulo do modelo original: retângulo de 0,79 x 1,46 m girado cerca de 55°,
+        /// quase paralelo ao vidro. O lado comprido de frente aponta para quem nasce (noroeste). O gerente fica centrado atrás
+        /// dela, do lado do vidro, a 45 cm da borda de trás, olhando para a sala.
+        /// </summary>
         public const string NomeDaMesaDoGerente = "Mesa Recepção";
-        public static readonly Vector3 MesaDoGerente = new Vector3(2.95f, .37f, 7.9f);
-        public const float GiroDaMesaDoGerente = 90f;
+        /// <summary>Centro da mesa no piso do mundo (centro do retângulo, não da caixa alinhada aos eixos).</summary>
+        public static readonly Vector3 MesaDoGerente = new Vector3(6.044f, .37f, 5.842f);
+        /// <summary>Modelo do prédio e onde o EnvironmentSetup pôs a raiz dele: a mesa volta para a pose que tem no modelo.</summary>
+        public const string ModeloDoPredio = "Assets/Sebraelab3D/Sebrae Lab.fbx";
+        public static readonly Vector3 OrigemDoModelo = new Vector3(-12.861f, 0f, 0f);
+        public const float DistanciaAtrasDaMesa = .45f;
+        public static readonly Vector3 Gerente = new Vector3(6.533f, 0f, 5.154f);
+        public const float GuinadaDoGerente = 324.6f;
+        public static readonly Vector3 IdentificacaoDoGerente = new Vector3(6.533f, 2.12f, 5.154f);
+        /// <summary>Sobre a ponta sudoeste da mesa, à direita do gerente para quem olha, entre ele e o armário.</summary>
+        public static readonly Vector3 CaixaDeConversa = new Vector3(5.29f, 1.48f, 4.97f);
         /// <summary>Prédio com a calçada, para a verificação de vestígios.</summary>
         public static readonly Bounds Predio = new Bounds(new Vector3(.15f, 1.5f, 0f), new Vector3(16.4f, 4f, 34.4f));
         public const string NomeDaFachada = "Parede transparente • fachada";
@@ -135,7 +147,7 @@ namespace SebraeLab.Missions
         public const float GuinadaDaPlacaDeVolta = 270f; // lida por quem olha para oeste
 
         // ---------------------------------------------------------------- Feixe (no chão, onde a pessoa para)
-        public static readonly Vector3 FeixeDoGerente = new Vector3(3.95f, 0f, 7.9f); // a 2,1 m do gerente: dentro dos 2,2 m de conversationDistance, diante da mesa
+        public static readonly Vector3 FeixeDoGerente = new Vector3(5.497f, 0f, 6.612f); // diante da mesa, no eixo do gerente, a 1,8 m dele: dentro dos 2,2 m de conversationDistance
         public static readonly Vector3 FeixeDaPortaDaSala2 = new Vector3(1.4f, 0f, -4f);
         public static readonly Vector3 FeixeDoMural = new Vector3(2.6f, 0f, -2.03f);
         public static readonly Vector3 FeixeDaBancada = new Vector3(-2.96f, 0f, -1.9f);
