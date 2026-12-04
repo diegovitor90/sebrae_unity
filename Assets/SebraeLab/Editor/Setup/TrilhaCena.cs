@@ -100,7 +100,7 @@ namespace SebraeLab.Editor
         /// <summary>
         /// Desliga o cubículo pequeno da Sala 2 e põe uma cópia do cubículo da recepção (Area de Trabalho 1, Cube.012, .013 e .014)
         /// centrada em (0,0175; −1,955), com as mesmas distâncias entre as peças e a mesma orientação. A malha tem parede completa
-        /// ao norte, ao sul e a oeste e só uma fresta a leste (medido: faces externas 3,11, 3,11, 3,71 e 0,41 m²): a abertura é para
+        /// ao norte, ao sul e a oeste e a leste só sobra um trecho de parede de 0,41 m², que é o lado aberto (faces externas medidas: 3,11, 3,11, 3,71 e 0,41 m²): a abertura é para
         /// leste, longe da parede da Sala 2 (ao sul do cubículo), então a cópia não gira.
         /// Pode ser rodado de novo: apaga as cópias da rodada anterior antes de copiar.
         /// </summary>

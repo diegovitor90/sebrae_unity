@@ -357,7 +357,18 @@ namespace SebraeLab.Editor
                 r.Check(Mathf.Abs(b2.center.z - PlantaDaTrilha.CentroDoCubiculoNovo.z) < .03f && Mathf.Abs(b2.center.x - PlantaDaTrilha.CentroDoCubiculoNovo.x) < .03f, $"centro do cubículo novo em (0,02; −1,955) ({b2.center.x:0.##}; {b2.center.z:0.##})");
                 r.Check(b2.min.z - -3.42f >= .25f, $"a pelo menos 25 cm da parede norte da Sala 2 ({b2.min.z - -3.42f:0.##} m)");
             }
-            r.Check(Object.FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None).Count(t => t.name == "Area de Trabalho 1" + PlantaDaTrilha.SufixoDoCubiculo) == 1, "uma só cópia do cubículo (sem duplicata de rodada anterior)");
+            // As quatro peças (cubículo, mesa e dois bancos): uma só cópia de cada, com o centro dentro da caixa do cubículo novo.
+            var area = PlantaDaTrilha.CuboDoCubiculo; area.Expand(new Vector3(.1f, 0f, .1f));
+            foreach (var peca in new[] { "Area de Trabalho 1", "Cube.012", "Cube.013", "Cube.014" })
+            {
+                var copias = Object.FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None).Where(t => t.name == peca + PlantaDaTrilha.SufixoDoCubiculo).ToList();
+                r.Check(copias.Count == 1 && copias[0].gameObject.activeInHierarchy, $"{peca}: uma só cópia, ativa ({copias.Count})");
+                if (copias.Count == 1)
+                {
+                    var centro = Limites(copias[0].gameObject).center;
+                    r.Check(centro.x >= area.min.x && centro.x <= area.max.x && centro.z >= area.min.z && centro.z <= area.max.z, $"{peca}: a cópia está dentro do cubículo novo ({Fmt(centro)})");
+                }
+            }
             foreach (var nome in new[] { "Area de Trabalho 2", "Cube.005", "Cube.018", "Cube.026" })
                 r.Check(!AcharObjetoAtivo(nome), $"{nome} está desligado");
         }
