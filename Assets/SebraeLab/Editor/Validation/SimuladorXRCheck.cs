@@ -15,7 +15,7 @@ namespace SebraeLab.Editor.Validation
     /// <summary>
     /// Joga a missão com o XR Device Simulator ligado (os mesmos controles do Quest 2, simulados no computador) e confere,
     /// pelos dois controles simulados, o que a pessoa faz no óculos: andar com o analógico esquerdo, girar com o direito,
-    /// apertar o botão da conversa com o gatilho do raio e abrir a porta da Sala 2 com o botão lateral (grip).
+    /// apertar o botão da conversa com o gatilho do raio e abrir a porta da Sala 2 com o gatilho ou o botão lateral (grip).
     /// O Play usa a preferência do menu "5 - Testar com XR Device Simulator"; o teste liga a preferência e a devolve no fim.
     /// </summary>
     [InitializeOnLoad]
@@ -215,7 +215,7 @@ namespace SebraeLab.Editor.Validation
 
         static IEnumerator Porta(ManagerMission mission, Relatorio r)
         {
-            r.Secao("Porta com o botão lateral");
+            r.Secao("Porta com o gatilho e o botão lateral");
             var rig = mission.playerRoot;
             var porta = GameObject.Find("Porta • sala do estagiário");
             r.Check(porta, "a porta da Sala 2 existe");
@@ -226,19 +226,34 @@ namespace SebraeLab.Editor.Validation
             var cabeca = mission.playerHead.position;
             var mao = cabeca + rig.right * .25f + Vector3.down * .3f + rig.forward * .25f;
             yield return Apontar(true, rig, mao, alvo);
+            // O gatilho sozinho, que é o que a maioria aperta, abre.
             bool antes = mission.day.DoorOpen;
-            Apertar(true, Botao.Lateral, true);
-            yield return new WaitForSeconds(.3f);
-            Apertar(true, Botao.Lateral, false);
-            yield return new WaitForSeconds(.8f);
-            r.Check(!antes && mission.day.DoorOpen, $"o botão lateral (grip) no raio abre a porta (antes {antes}, depois {mission.day.DoorOpen})");
-            // E o gatilho sozinho, que é o que a maioria aperta?
-            bool abertaAntes = mission.day.DoorOpen;
             Apertar(true, Botao.Gatilho, true);
             yield return new WaitForSeconds(.3f);
             Apertar(true, Botao.Gatilho, false);
             yield return new WaitForSeconds(.8f);
-            r.Info($"gatilho sozinho na porta: {(mission.day.DoorOpen != abertaAntes ? "muda a porta (o gatilho também aciona)" : "não muda a porta (só o botão lateral aciona)")}");
+            r.Check(!antes && mission.day.DoorOpen, $"o gatilho no raio abre a porta (antes {antes}, depois {mission.day.DoorOpen})");
+            // Aberta, a folha desliza para o lado e o raio passa direto: fecha por código para repetir com o botão lateral.
+            var folha = porta.GetComponent<PortaDeslizante>();
+            folha.Alternar();
+            yield return new WaitForSeconds(PortaDeslizante.Duracao + .4f);
+            r.Check(!mission.day.DoorOpen && !folha.Aberta, "a porta fechou para repetir o teste");
+            // O botão lateral também abre.
+            Apertar(true, Botao.Lateral, true);
+            yield return new WaitForSeconds(.3f);
+            Apertar(true, Botao.Lateral, false);
+            yield return new WaitForSeconds(.8f);
+            r.Check(mission.day.DoorOpen, $"o botão lateral (grip) no raio abre a porta (depois {mission.day.DoorOpen})");
+            // Os dois juntos contam como um aperto só: de porta fechada, termina aberta (duas trocas a deixariam fechada).
+            folha.Alternar();
+            yield return new WaitForSeconds(PortaDeslizante.Duracao + .4f);
+            Apertar(true, Botao.Lateral, true);
+            Apertar(true, Botao.Gatilho, true);
+            yield return new WaitForSeconds(.3f);
+            Apertar(true, Botao.Gatilho, false);
+            Apertar(true, Botao.Lateral, false);
+            yield return new WaitForSeconds(.8f);
+            r.Check(mission.day.DoorOpen, $"lateral e gatilho juntos mudam a porta uma vez só (aberta: {mission.day.DoorOpen})");
         }
     }
 }
