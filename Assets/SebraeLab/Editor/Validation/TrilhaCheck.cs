@@ -255,7 +255,7 @@ namespace SebraeLab.Editor
             var folha = AcharObjeto("Porta • sala do estagiário");
             var porta = folha ? folha.GetComponent<PortaDeslizante>() : null;
             r.Check(porta, "a porta da Sala 2 é uma PortaDeslizante");
-            r.Check(!AcharObjeto("Maçaneta"), "a porta da Sala 2 não tem macaneta");
+            r.Check(!AcharObjeto("Maçaneta"), "a porta da Sala 2 não tem maçaneta");
             r.Check(!AcharObjeto("Dobradiça da sala"), "a porta da Sala 2 não tem dobradiça");
             if (!porta) yield break;
             r.Check(!porta.Aberta && !mission.day.DoorOpen, "a porta começa fechada");
@@ -482,10 +482,10 @@ namespace SebraeLab.Editor
             var aviso = PlacaEm("Disponível ao fim do expediente", PlantaDaTrilha.PlacaDaPortaDoAnexo + Vector3.down * .16f);
             r.Check(aviso && !aviso.gameObject.activeSelf, "o aviso da porta começa escondido");
             var macaneta = GameObject.Find("Maçaneta • descompressão");
-            r.Check(macaneta && day.IsStation(macaneta), "a macaneta da descompressão responde ao clique do modo PC");
+            r.Check(macaneta && day.IsStation(macaneta), "a maçaneta da descompressão responde ao clique do modo PC");
             var cabecaAntes = mission.playerHead.position;
-            r.Check(ida && !ida.Usar(), "travada, a macaneta do anexo não faz nada");
-            r.Check(macaneta && day.UseStation(macaneta), "o clique na macaneta é aceito");
+            r.Check(ida && !ida.Usar(), "travada, a maçaneta do anexo não faz nada");
+            r.Check(macaneta && day.UseStation(macaneta), "o clique na maçaneta é aceito");
             yield return null;
             yield return null;
             r.Check(aviso && aviso.gameObject.activeSelf, "um clique na porta travada mostra \"Disponível ao fim do expediente\"");
@@ -707,10 +707,10 @@ namespace SebraeLab.Editor
             var marcador = Object.FindFirstObjectByType<MarcadorDoObjetivo>(FindObjectsInactive.Include);
 
             var macaneta = GameObject.Find("Maçaneta • descompressão");
-            r.Check(macaneta && mission.day.UseStation(macaneta), "o clique na macaneta dos fundos é aceito");
+            r.Check(macaneta && mission.day.UseStation(macaneta), "o clique na maçaneta dos fundos é aceito");
             yield return null;
             yield return null;
-            r.Check(passagem.EmAndamento, "destrancada, o clique na macaneta inicia a passagem");
+            r.Check(passagem.EmAndamento, "destrancada, o clique na maçaneta inicia a passagem");
             r.Check(!ida.Usar() && !deVolta.Usar(), "um segundo uso durante a passagem é ignorado");
             yield return new WaitForSeconds(Passagem.Tempo * 2f + .3f);
             r.Check(NoAnexo(cabeca), $"a porta dos fundos leva para dentro do anexo {Fmt(cabeca.position)}");
@@ -721,7 +721,7 @@ namespace SebraeLab.Editor
             r.Check(marcador && !marcador.gameObject.activeSelf, "dentro do anexo, o marcador se apaga");
             r.Check(mission.day.SetaDoHud() == "", "dentro do anexo, o HUD do PC fica sem seta");
 
-            r.Check(deVolta.Usar(), "a macaneta do anexo responde");
+            r.Check(deVolta.Usar(), "a maçaneta do anexo responde");
             yield return new WaitForSeconds(Passagem.Tempo * 2f + .3f);
             r.Check(NosFundos(cabeca), $"a porta do anexo devolve aos fundos {Fmt(cabeca.position)}");
             r.Check(Mathf.Abs(Mathf.DeltaAngle(GuinadaDaCabeca(cabeca), PlantaDaTrilha.GuinadaDeChegadaDosFundos)) < 10f,
@@ -731,7 +731,7 @@ namespace SebraeLab.Editor
             r.Check(marcador && marcador.gameObject.activeSelf, "de volta aos fundos, o marcador acende de novo");
 
             // Interrompida no meio do escurecimento (objeto desligado), a passagem não pode deixar a tela escura nem travada.
-            r.Check(ida.Usar(), "a macaneta dos fundos responde de novo");
+            r.Check(ida.Usar(), "a maçaneta dos fundos responde de novo");
             yield return new WaitForSeconds(Passagem.Tempo * .5f);
             bool escurecia = passagem.EmAndamento && passagem.Escuro.activeSelf;
             passagem.gameObject.SetActive(false);

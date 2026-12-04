@@ -363,6 +363,7 @@ namespace SebraeLab.Missions
             if(portaDosFundosAberta)return;
             portaDosFundosAberta=true;
             portaDeIda.Liberada=true; portaDeVolta.Liberada=true;
+            avisoDaPorta.gameObject.SetActive(false); // porta destravada: o aviso "Disponível ao fim do expediente" não vale mais
             descompressao.gameObject.SetActive(true); Physics.SyncTransforms();
         }
 

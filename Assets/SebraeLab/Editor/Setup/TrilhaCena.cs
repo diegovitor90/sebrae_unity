@@ -11,8 +11,8 @@ namespace SebraeLab.Editor
 {
     /// <summary>
     /// Ajusta a cena da missão para a trilha dentro do prédio: leva o gerente e a caixa de conversa para a frente de quem
-    /// nasce, fecha a fachada com uma parede transparente medida a partir da malha do vidro e deixa a porta de vidro dos
-    /// fundos móvel (sem marca de estático). Pode ser rodado de novo: refaz a parede e regrava as posições.
+    /// nasce, fecha a fachada com uma parede transparente medida a partir da malha do vidro e retira a divisória da Sala 2, leva a geladeira ao nicho da copa,
+    /// monta o cubículo novo e desliga a porta de vidro dos fundos. Pode ser rodado de novo: refaz a parede e regrava as posições.
     /// </summary>
     public static class TrilhaCena
     {
