@@ -37,7 +37,7 @@ namespace SebraeLab.Editor
         }
 
         /// <summary>Seções, na ordem em que rodam. Cada tarefa do plano acrescenta as suas.</summary>
-        static readonly Func<ManagerMission, Relatorio, IEnumerator>[] Passos = { Abertura, Interacao, Sala2, MuralECafe, Organizacao, Vestigios, Guia, Seta, ForaDeOrdem,
+        static readonly Func<ManagerMission, Relatorio, IEnumerator>[] Passos = { Abertura, Interacao, Sala2, Predio, MuralECafe, Organizacao, Vestigios, Guia, Seta, ForaDeOrdem,
             PortaDosFundos, Caminhada, Descompressao, PaineisEParedes, Recuperacao, Simulador, Orcamento, Encaixe };
 
         static DateTime pedidoCancelado;
@@ -299,6 +299,59 @@ namespace SebraeLab.Editor
             r.Check(janela && janela.GetComponentsInChildren<Light>().Length == 0, "a janela falsa não tem luz de verdade");
             var textoDoHud = mission.day.RoomHint();
             r.Check(textoDoHud == null || !textoDoHud.ToLower().Contains("luz"), "o aviso da porta não fala em luz");
+        }
+
+        static IEnumerator Predio(ManagerMission mission, Relatorio r)
+        {
+            r.Secao("Prédio");
+            yield return null;
+            Physics.SyncTransforms();
+            var caixa = PlantaDaTrilha.DivisoriaDaSala2;
+            // 1. Nenhum colisor sólido nem renderer ocupa a caixa da divisória (descontando o vidro, a porta e os móveis da missão).
+            var ocupantes = Physics.OverlapBox(caixa.center, caixa.extents * .9f, Quaternion.identity, ~0, QueryTriggerInteraction.Ignore);
+            r.Check(ocupantes.Length == 0, $"nada sólido na caixa da divisória ({string.Join(", ", ocupantes.Select(c => c.name).Distinct().Take(4))})");
+            // 2. Passa-se de ponta a ponta onde ela estava: raios de leste a oeste a três alturas, de z −3,8 a −4,6.
+            int bloqueios = 0;
+            foreach (float z in new[] { -3.8f, -4.1f, -4.6f })
+                foreach (float y in new[] { .3f, 1.2f, 2.3f })
+                    if (Physics.Raycast(new Vector3(-.2f, y, z), Vector3.left, .8f, ~0, QueryTriggerInteraction.Ignore)) bloqueios++;
+            r.Check(bloqueios == 0, $"raios atravessam o lugar da divisória sem bater ({bloqueios} bloqueios)");
+            // 3. A parede norte continua fechada onde a divisória encostava: raio do sul para o norte, em x −1,0.
+            foreach (float y in new[] { .3f, 1.4f, 2.6f })
+            {
+                bool bateu = Physics.Raycast(new Vector3(-1.0f, y, -4.3f), Vector3.forward, out var h, 1.5f, ~0, QueryTriggerInteraction.Ignore);
+                r.Check(bateu && h.point.z > -3.5f && h.point.z < -3.38f, $"a parede norte da Sala 2 fecha em x −1,0, altura {y} ({(bateu ? h.point.z.ToString("0.###") : "sem parede")})");
+            }
+            // 4. Chão e teto sem buraco no lugar dela.
+            bool piso = Physics.Raycast(new Vector3(-1.0f, 1.5f, -4.3f), Vector3.down, out var chao, 3f, ~0, QueryTriggerInteraction.Ignore);
+            r.Check(piso && chao.point.y < .05f && chao.point.y > -.05f, "piso inteiro no lugar da divisória");
+            bool teto = Physics.Raycast(new Vector3(-1.0f, 1.5f, -4.3f), Vector3.up, out var cima, 3f, ~0, QueryTriggerInteraction.Ignore);
+            r.Check(!teto || cima.point.y > 2.6f, "teto no lugar certo");
+            // 5. As paredes visíveis também: nenhum Renderer de arquitetura tem triângulo dentro da caixa.
+            var filtro = Object.FindObjectsByType<MeshFilter>(FindObjectsSortMode.None).FirstOrDefault(m => m.name == PlantaDaTrilha.NomeDaBase);
+            r.Check(filtro && TriangulosDentro(filtro, caixa) == 0, "a malha visível do prédio não tem triângulo dentro da caixa da divisória");
+        }
+
+        static int TriangulosDentro(MeshFilter filtro, Bounds caixa)
+        {
+            var malha = filtro.sharedMesh;
+            var vertices = malha.vertices;
+            var triangulos = malha.triangles;
+            int dentro = 0;
+            for (int i = 0; i < triangulos.Length; i += 3)
+            {
+                var p = new Vector3[3];
+                bool todos = true;
+                for (int k = 0; k < 3 && todos; k++) todos = caixa.Contains(p[k] = filtro.transform.TransformPoint(vertices[triangulos[i + k]]));
+                if (!todos) continue;
+                // Os remendos que tapam a parede norte (voltada para o sul, no plano z −3,453) e o chão sob o bloco também ficam
+                // dentro da caixa, porque a divisória encostava neles; só os triângulos de outra orientação são restos dela.
+                var normal = Vector3.Cross(p[1] - p[0], p[2] - p[0]).normalized;
+                bool remendoDaParede = normal.z < -.99f && p.All(q => Mathf.Abs(q.z - -3.453f) < .005f);
+                bool remendoDoChao = normal.y > .99f && p.All(q => Mathf.Abs(q.y) < .005f);
+                if (!remendoDaParede && !remendoDoChao) dentro++;
+            }
+            return dentro;
         }
 
         static IEnumerator MuralECafe(ManagerMission mission, Relatorio r)

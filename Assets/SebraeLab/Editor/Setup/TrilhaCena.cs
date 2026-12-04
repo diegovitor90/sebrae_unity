@@ -34,6 +34,7 @@ namespace SebraeLab.Editor
             Achar("Jogador VR - Recepcao").SetPositionAndRotation(PlantaDaTrilha.Nascimento, Quaternion.Euler(0f, PlantaDaTrilha.GuinadaDoNascimento, 0f));
             PosicionarMesaDoGerente();
             MontarFachada();
+            RemoverDivisoriaDaSala2();
             var vidro = Achar(PlantaDaTrilha.NomeDaPortaDeVidro).gameObject;
             GameObjectUtility.SetStaticEditorFlags(vidro, 0); // estática, ela não desliza em Play (lote estático)
             EditorSceneManager.MarkSceneDirty(cena);
@@ -59,6 +60,22 @@ namespace SebraeLab.Editor
             var original = modelo.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == PlantaDaTrilha.NomeDaMesaDoGerente);
             if (!original) throw new InvalidOperationException("A mesa não está no modelo do prédio: " + PlantaDaTrilha.NomeDaMesaDoGerente);
             mesa.SetPositionAndRotation(PlantaDaTrilha.OrigemDoModelo + (original.position - modelo.transform.position), original.rotation);
+        }
+
+        /// <summary>
+        /// Aponta a malha visível, a colisão das paredes e o piso do prédio para cópias sem a divisória da Sala 2 (ver
+        /// DivisoriaDaSala2). Sempre parte das malhas originais, então pode ser rodado de novo.
+        /// </summary>
+        static void RemoverDivisoriaDaSala2()
+        {
+            var visivel = Object.FindObjectsByType<MeshFilter>(FindObjectsInactive.Include, FindObjectsSortMode.None).FirstOrDefault(m => m.name == PlantaDaTrilha.NomeDaBase);
+            if (!visivel) throw new InvalidOperationException("Objeto da malha Base ausente na cena: " + PlantaDaTrilha.NomeDaBase);
+            var colisores = Object.FindObjectsByType<MeshCollider>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            var paredes = colisores.FirstOrDefault(c => c.name == PlantaDaTrilha.NomeDaColisaoDasParedes);
+            if (!paredes) throw new InvalidOperationException("Colisão das paredes ausente na cena: " + PlantaDaTrilha.NomeDaColisaoDasParedes);
+            var piso = colisores.FirstOrDefault(c => c.name == PlantaDaTrilha.NomeDoPisoCaminhavel);
+            if (!piso) throw new InvalidOperationException("Piso caminhável ausente na cena: " + PlantaDaTrilha.NomeDoPisoCaminhavel);
+            DivisoriaDaSala2.Aplicar(visivel, paredes, piso);
         }
 
         /// <summary>Põe uma placa ou caixa no lugar e a vira para ser lida por quem chega à parada do gerente.</summary>

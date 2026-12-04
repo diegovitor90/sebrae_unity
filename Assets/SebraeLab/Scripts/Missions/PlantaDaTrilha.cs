@@ -53,6 +53,17 @@ namespace SebraeLab.Missions
         /// <summary>Centro, no piso, da prateleira de livros decorativos, na parede sul, a oeste da mesa.</summary>
         public static readonly Vector3 PrateleiraDoEscritorio = new Vector3(-4.3f, 0f, -5.53f);
         public static readonly Vector3 PlacaSala2 = new Vector3(.9f, 2.45f, -4.0f);
+        /// <summary>Divisória da Sala 2 (retirada): bloco de x −1,117 a −0,89 e z −4,742 a −3,416 (com um dente de 7 cm até x −0,817), de 0 a 2,8 m. A caixa a envolve com folga.</summary>
+        public static readonly Bounds DivisoriaDaSala2 = new Bounds(new Vector3(-.97f, 1.4f, -4.08f), new Vector3(.34f, 2.82f, 1.36f));
+        /// <summary>Nome do objeto com a malha Base do prédio na cena.</summary>
+        public const string NomeDaBase = "Base";
+        /// <summary>Malha de colisão das paredes, gerada pelo EnvironmentSetup, e o objeto da cena que a usa.</summary>
+        public const string MalhaDeColisaoDasParedes = "Assets/SebraeLab/Environment/Meshes/ArchitectureCollision.asset";
+        public const string NomeDaColisaoDasParedes = "Estrutura - Colisao";
+        public const int SubmalhaDasParedes = 1;
+        /// <summary>Malha do piso caminhável (teletransporte), também do EnvironmentSetup, e o objeto que a usa.</summary>
+        public const string MalhaDoPisoCaminhavel = "Assets/SebraeLab/Environment/Meshes/WalkableFloor.asset";
+        public const string NomeDoPisoCaminhavel = "Piso - Teletransporte";
         /// <summary>Placas sobre as portas das salas, lidas por quem está no corredor olhando para oeste.</summary>
         public const float GuinadaDasPortasDoCorredor = 270f;
 
