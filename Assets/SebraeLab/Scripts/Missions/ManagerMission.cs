@@ -13,7 +13,7 @@ namespace SebraeLab.Missions
         public Transform playerRoot;
         public Transform manager;
         public MissionRoomZone room;
-        public float conversationDistance = 2.2f;
+        public float conversationDistance = 4f;
         [Header("Interface no mundo")]
         public Text objectiveText;
         public Text dialogueText;

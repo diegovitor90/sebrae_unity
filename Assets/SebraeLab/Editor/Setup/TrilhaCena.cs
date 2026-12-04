@@ -26,6 +26,7 @@ namespace SebraeLab.Editor
             var cena = EditorSceneManager.OpenScene(ManagerMissionSetup.MissionScene);
             var missao = Object.FindFirstObjectByType<ManagerMission>();
             if (!missao || !missao.manager) throw new InvalidOperationException("ManagerMission ou gerente ausente na cena.");
+            missao.conversationDistance = 4f; // a cena guarda o valor serializado (antes 2,2) e vence o padrão do código
             missao.manager.SetPositionAndRotation(PlantaDaTrilha.Gerente, Quaternion.Euler(0f, PlantaDaTrilha.GuinadaDoGerente, 0f));
             Achar("Ponto do gerente").position = PlantaDaTrilha.Gerente + Vector3.up * .008f;
             DeFrenteParaQuemChega(Achar("Identificacao do gerente"), PlantaDaTrilha.IdentificacaoDoGerente);

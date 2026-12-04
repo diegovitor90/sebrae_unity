@@ -142,6 +142,8 @@ namespace SebraeLab.Missions
         public const float GuinadaDaPlacaDeVolta = 270f; // lida por quem olha para oeste
 
         // ---------------------------------------------------------------- Paradas (no chão, onde a pessoa para) e alvos do marcador
+        /// <summary>Quanto o item solto pode ficar longe do lugar e ainda encaixar sozinho.</summary>
+        public const float DistanciaDeEncaixe = .6f;
         public static readonly Vector3 ParadaDoGerente = new Vector3(5.497f, 0f, 6.612f); // diante da mesa, no eixo do gerente, a 1,8 m dele: dentro dos 4 m de conversationDistance
         public static readonly Vector3 ParadaDaPortaDaSala2 = new Vector3(1.4f, 0f, -4f);
         public static readonly Vector3 ParadaDoMural = new Vector3(2.6f, 0f, -2.03f);

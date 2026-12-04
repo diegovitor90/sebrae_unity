@@ -37,8 +37,8 @@ namespace SebraeLab.Editor
         }
 
         /// <summary>Seções, na ordem em que rodam. Cada tarefa do plano acrescenta as suas.</summary>
-        static readonly Func<ManagerMission, Relatorio, IEnumerator>[] Passos = { Abertura, Sala2, MuralECafe, Organizacao, Vestigios, Guia, Seta, ForaDeOrdem,
-            PortaDosFundos, Caminhada, Descompressao, PaineisEParedes, Recuperacao, Simulador, Orcamento };
+        static readonly Func<ManagerMission, Relatorio, IEnumerator>[] Passos = { Abertura, Interacao, Sala2, MuralECafe, Organizacao, Vestigios, Guia, Seta, ForaDeOrdem,
+            PortaDosFundos, Caminhada, Descompressao, PaineisEParedes, Recuperacao, Simulador, Orcamento, Encaixe };
 
         static DateTime pedidoCancelado;
 
@@ -222,6 +222,28 @@ namespace SebraeLab.Editor
             ColocarJogador(mission, new Vector3(-2.2f, 0f, -4.75f)); yield return new WaitForSeconds(.5f); // dentro da Sala 2, longe, com paredes no meio
             r.Check(!marcador.EtiquetaVisivel, "de dentro da Sala 2, o gerente está atrás de paredes: a etiqueta some");
             ColocarJogador(mission, PlantaDaTrilha.Nascimento); yield return null;
+        }
+
+        static IEnumerator Interacao(ManagerMission mission, Relatorio r)
+        {
+            r.Secao("Interação com folga");
+            yield return null;
+            r.Check(Mathf.Abs(mission.conversationDistance - 4f) < .001f, $"a conversa vale a até 4 m ({mission.conversationDistance})");
+            var gerente = mission.manager.position;
+            var direcao = Chao(PlantaDaTrilha.Nascimento) - Chao(gerente); direcao.Normalize();
+            // Em linha reta do gerente na direção de quem nasce, com visão livre (a fachada é transparente aos raios do jogo).
+            bool a39 = ConversaA(mission, gerente + direcao * 3.9f);
+            bool a41 = ConversaA(mission, gerente + direcao * 4.1f);
+            r.Check(a39, "a 3,9 m do gerente, com visão livre, dá para conversar");
+            r.Check(!a41, "a 4,1 m do gerente, não dá");
+            r.Check(Mathf.Abs(PlantaDaTrilha.DistanciaDeEncaixe - .6f) < .001f, "o item encaixa a até 60 cm do lugar");
+            ColocarJogador(mission, PlantaDaTrilha.Nascimento);
+        }
+
+        static bool ConversaA(ManagerMission mission, Vector3 chao)
+        {
+            ColocarJogador(mission, chao);
+            return mission.CanConverse();
         }
 
         static bool DaFachada(Collider c) => c && c.transform.parent && c.transform.parent.name == PlantaDaTrilha.NomeDaFachada;
@@ -1031,6 +1053,76 @@ namespace SebraeLab.Editor
             var placas = Object.FindObjectsByType<TextMesh>(FindObjectsSortMode.None).Count(t => t.gameObject.activeInHierarchy && t.GetComponent<MeshRenderer>().enabled);
             r.Info($"Canvas de mundo ativos: {canvases.Count}; elementos de UI ativos: {graficos}; placas com texto: {placas}; luzes ativas: {luzes}");
             r.Info("Só informa. O custo de verdade se mede no Quest (ver o roteiro).");
+        }
+
+        /// <summary>
+        /// Solta o item a 5 cm a mais e a 5 cm a menos do limite de encaixe, pelo mesmo caminho do jogo (pegar e soltar).
+        /// Roda por último: o encaixe é definitivo (o copo e o livro ficam presos e a etapa avança), então não dá para desfazê-lo
+        /// e deixar as outras seções com o expediente intacto.
+        /// </summary>
+        static IEnumerator Encaixe(ManagerMission mission, Relatorio r)
+        {
+            r.Secao("Encaixe dos itens");
+            yield return null;
+            var day = mission.day;
+            var etapas = day.Etapas;
+            float perto = PlantaDaTrilha.DistanciaDeEncaixe - .05f, longe = PlantaDaTrilha.DistanciaDeEncaixe + .05f;
+            var lado = Vector3.right;
+
+            // Café: leva o expediente até a etapa do café pelo caminho de quem joga (mural lido e confirmado).
+            etapas.Reiniciar();
+            etapas.Concluir(EtapaExpediente.Sala);
+            var ler = Peca("LER O MURAL");
+            r.Check(ler && day.UseStation(ler), "o botão Ler o mural responde na etapa do mural");
+            yield return null; yield return null;
+            day.ConfirmReading();
+            yield return null; yield return null;
+            r.Check(etapas.Em(EtapaExpediente.Cafe), $"mural lido, o expediente está na etapa do café ({etapas.Atual})");
+            var copo = GameObject.Find("Copo de café");
+            var pegaCopo = copo ? copo.GetComponent<XRGrabInteractable>() : null;
+            var corpoDoCopo = copo ? copo.GetComponent<Rigidbody>() : null;
+            if (pegaCopo && corpoDoCopo)
+            {
+                var (inicio, giro) = (corpoDoCopo.position, corpoDoCopo.rotation);
+                var pires = PlantaDaTrilha.Pires + Vector3.up * .11f;
+                yield return Soltar(pegaCopo, corpoDoCopo, pires + lado * longe, giro);
+                float volta = Vector3.Distance(corpoDoCopo.position, PlantaDaTrilha.CopoDeCafe);
+                r.Check(!corpoDoCopo.isKinematic && etapas.Em(EtapaExpediente.Cafe) && volta < .1f,
+                    $"café solto a {longe * 100:0} cm do pires não encaixa e volta à bancada (etapa {etapas.Atual}, a {volta:0.###} m da bancada, partiu de {Vector3.Distance(inicio, PlantaDaTrilha.CopoDeCafe):0.###} m dela)");
+                yield return Soltar(pegaCopo, corpoDoCopo, pires + lado * perto, giro);
+                r.Check(corpoDoCopo.isKinematic && etapas.Em(EtapaExpediente.Organizacao),
+                    $"café solto a {perto * 100:0} cm do pires encaixa e libera a organização (etapa {etapas.Atual})");
+            }
+            else r.Check(false, "copo de café não encontrado");
+
+            // Item: o primeiro livro, a etapa já é a da organização.
+            var corpos = Object.FindObjectsByType<Rigidbody>(FindObjectsSortMode.None);
+            var inicioDoLivro = PlantaDaTrilha.InicioDosLivros[0];
+            var livro = corpos.Where(b => b.name == "Livro").OrderBy(b => Vector3.Distance(b.position, inicioDoLivro)).FirstOrDefault();
+            var pegaLivro = livro ? livro.GetComponent<XRGrabInteractable>() : null;
+            if (pegaLivro)
+            {
+                var (origem, giroDoLivro) = (livro.position, livro.rotation);
+                var destino = PlantaDaTrilha.DestinoDosLivros[0];
+                yield return Soltar(pegaLivro, livro, destino + lado * longe, Quaternion.identity);
+                r.Check(!livro.isKinematic && pegaLivro.enabled && etapas.Em(EtapaExpediente.Organizacao),
+                    $"livro solto a {longe * 100:0} cm da marca não encaixa (preso: {livro.isKinematic})");
+                Colocar(livro, origem, giroDoLivro);
+                yield return Soltar(pegaLivro, livro, destino + lado * perto, Quaternion.identity);
+                r.Check(livro.isKinematic && !pegaLivro.enabled,
+                    $"livro solto a {perto * 100:0} cm da marca encaixa (preso: {livro.isKinematic})");
+            }
+            else r.Check(false, "livro não encontrado");
+        }
+
+        /// <summary>Pega o item, leva até <paramref name="onde"/> e solta, como as mãos fariam; espera o jogo processar a soltura.</summary>
+        static IEnumerator Soltar(XRGrabInteractable pega, Rigidbody corpo, Vector3 onde, Quaternion giro)
+        {
+            pega.selectEntered.Invoke(new SelectEnterEventArgs());
+            Colocar(corpo, onde, giro);
+            pega.selectExited.Invoke(new SelectExitEventArgs());
+            yield return null;
+            yield return null;
         }
 
         // ------------------------------------------------------------------------------------------- Ajudantes

@@ -318,7 +318,7 @@ namespace SebraeLab.Missions
             coffee.selectExited.AddListener(e=>{
                 coffeeCollected=false; // só vale com o copo na mão (o modo PC dispara os eventos sem isSelected)
                 if(!etapas.Em(EtapaExpediente.Cafe))return;
-                if(Vector3.Distance(coffee.GetComponent<Rigidbody>().position,saucer+Vector3.up*.11f)>.35f){
+                if(Vector3.Distance(coffee.GetComponent<Rigidbody>().position,saucer+Vector3.up*.11f)>PlantaDaTrilha.DistanciaDeEncaixe){
                     // Solto longe do pires: volta à bancada da copa, onde o marcador aponta.
                     pending.Add(()=>{if(etapas.Em(EtapaExpediente.Cafe) && !coffeeCollected)ResetBody(coffee.GetComponent<Rigidbody>(),coffeeStart,coffeeRot);});
                     return;
@@ -437,7 +437,7 @@ namespace SebraeLab.Missions
                 Debug.Log($"Entrega {name}: {releasePosition} -> {target} (etapa {etapas.Atual})");
                 pending.Add(()=>{
                 if(delivered)return;
-                bool near=Vector3.Distance(releasePosition,target)<.45f;
+                bool near=Vector3.Distance(releasePosition,target)<PlantaDaTrilha.DistanciaDeEncaixe;
                 // Fora da etapa ou da ordem: só avisa se o jogador tentou entregar de fato (soltou perto da marca).
                 if(!etapas.Em(EtapaExpediente.Organizacao)){if(near)etapas.Exigir(EtapaExpediente.Organizacao);return;}
                 if(kind!=placed/2){if(near)etapas.Avisar(jobs[placed/2]+" primeiro.");return;}
