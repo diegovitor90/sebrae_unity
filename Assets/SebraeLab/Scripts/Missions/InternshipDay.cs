@@ -98,7 +98,7 @@ namespace SebraeLab.Missions
             var zona=mission.room.GetComponent<BoxCollider>();
             zona.center=new Vector3(0f,PlantaDaTrilha.TamanhoDaAreaDeConclusao.y/2f,0f);
             zona.size=PlantaDaTrilha.TamanhoDaAreaDeConclusao;
-            Sign("SALA 2",PlantaDaTrilha.PlacaSala2,.09f,PlantaDaTrilha.GuinadaDasPortasDoCorredor);
+            Sign("SALA 2",PlantaDaTrilha.PlacaSala2,.09f,PlantaDaTrilha.GuinadaDasPortasDoCorredor).GetComponent<Placa>().viraParaQuemOlha=false; // sobre a porta, sem colisor atrás: fica fixa
             Shape("Mesa do escritório",PlantaDaTrilha.MesaDoEscritorio,new Vector3(1.25f,.88f,.7f),gold);
             var chair=Shape("Cadeira do escritório",PlantaDaTrilha.CadeiraDoEscritorio,new Vector3(.48f,.5f,.48f),teal);
             Shape("Encosto",new Vector3(0,.72f,.43f),new Vector3(1,.85f,.13f),navy,parent:chair.transform);
@@ -195,7 +195,7 @@ namespace SebraeLab.Missions
             surfaces.Apply(g,name);
             return g;
         }
-        // Placa parada, em caixa, legível dos dois lados e escondida por paredes (ver Placa).
+        // Placa em caixa, legível dos dois lados e escondida por paredes (ver Placa): solta, gira para quem olha; colada em parede, fica fixa.
         TextMesh Sign(string value,Vector3 pos,float size,float? guinada=null) => Placa.Criar(value,pos,size,area,guinada);
         // Objetos clicáveis no modo PC que não são botões de missão (maçanetas).
         readonly Dictionary<GameObject, Action> desktopActions = new Dictionary<GameObject, Action>();

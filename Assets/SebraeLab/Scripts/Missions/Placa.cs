@@ -39,7 +39,7 @@ namespace SebraeLab.Missions
         public Vector3 colisorMinimo;
 
         /// <summary>Cabeça de quem joga (câmera). Definida uma vez pelo InternshipDay; sem ela as placas ficam paradas.</summary>
-        public static Transform Cabeca;
+        public static Transform Cabeca; // definida uma vez pelo InternshipDay.Initialize
         /// <summary>Quanto a placa pode girar para cada lado a partir do ângulo em que nasceu, em graus.</summary>
         public const float LimiteDoGiro = 75f;
         /// <summary>Desligado nas cópias de teste do PlacasCheck e em placas que não devem acompanhar a cabeça.</summary>
@@ -47,12 +47,12 @@ namespace SebraeLab.Missions
         /// <summary>Guinada em que a placa foi criada (o lado em que a parede a lê).</summary>
         public float GuinadaDeRepouso { get; private set; }
         /// <summary>
-        /// Verdadeiro quando há um colisor a até <see cref="AlcanceDaParede"/> atrás da placa (lado +Z local, o do corpo).
+        /// Verdadeiro quando há um colisor a até <see cref="AlcanceDaParede"/> atrás da placa (lado +Z local, o do corpo), no centro ou numa das bordas do texto.
         /// Placa colada numa parede fica fixa: girar enfiaria metade dela na parede. Decidido no primeiro Start.
         /// </summary>
         public bool ColadaEmParede { get; private set; }
         /// <summary>Distância, em metros, atrás da placa em que um colisor a prende à parede.</summary>
-        public const float AlcanceDaParede = .25f;
+        public const float AlcanceDaParede = .3f;
 
         bool paredeConferida;
 
@@ -63,11 +63,11 @@ namespace SebraeLab.Missions
         float proximaConferencia;
         bool escalonada;
 
-        /// <summary>Direção de uma placa ou botão parado: de frente para o sentido em que se anda no trecho.</summary>
+        /// <summary>Guinada de repouso de uma placa ou botão: de frente para o sentido em que se anda no trecho.</summary>
         public static float GuinadaPadrao(Vector3 posicao) => posicao.x < LimiteDoTrecho ? 180f : 90f;
 
         /// <summary>
-        /// Cria uma placa parada em <paramref name="posicao"/>, filha de <paramref name="pai"/>, e devolve o TextMesh da
+        /// Cria uma placa em <paramref name="posicao"/> (solta, ela gira para quem olha; colada em parede, fica fixa), filha de <paramref name="pai"/>, e devolve o TextMesh da
         /// frente. Sem <paramref name="guinada"/>, usa <see cref="GuinadaPadrao"/>. Use guinadas em múltiplos de 90°.
         /// </summary>
         public static TextMesh Criar(string texto, Vector3 posicao, float tamanho, Transform pai, float? guinada = null)
@@ -174,8 +174,21 @@ namespace SebraeLab.Missions
         bool HaParedeAtras()
         {
             Physics.SyncTransforms();
-            foreach (var batida in Physics.RaycastAll(transform.position, Quaternion.Euler(0f, GuinadaDeRepouso, 0f) * Vector3.forward, AlcanceDaParede, ~0, QueryTriggerInteraction.Ignore))
-                if (!batida.collider.transform.IsChildOf(transform)) return true; // o colisor do mural, na própria placa, não conta
+            // Três raios (centro e as duas bordas do texto), na orientação de repouso. Vale qualquer colisor sólido que não
+            // seja da própria placa (o BoxCollider do mural não conta) nem móvel (item pegável, porta que desliza).
+            var repouso = Quaternion.Euler(0f, GuinadaDeRepouso, 0f);
+            var caixa = MedirTexto();
+            foreach (float x in new[] { caixa.center.x, caixa.center.x - caixa.extents.x, caixa.center.x + caixa.extents.x })
+            {
+                var origem = transform.position + repouso * new Vector3(x, caixa.center.y, 0f);
+                foreach (var batida in Physics.RaycastAll(origem, repouso * Vector3.forward, AlcanceDaParede, ~0, QueryTriggerInteraction.Ignore))
+                {
+                    var colisor = batida.collider;
+                    if (colisor.transform.IsChildOf(transform)) continue;
+                    if (colisor.attachedRigidbody && !colisor.attachedRigidbody.isKinematic) continue;
+                    return true;
+                }
+            }
             return false;
         }
 
@@ -215,7 +228,8 @@ namespace SebraeLab.Missions
             if (longe.sqrMagnitude < 1e-4f) return;
             float desejada = Quaternion.LookRotation(longe).eulerAngles.y;
             float desvio = Mathf.Clamp(Mathf.DeltaAngle(GuinadaDeRepouso, desejada), -LimiteDoGiro, LimiteDoGiro);
-            transform.rotation = Quaternion.Euler(0f, GuinadaDeRepouso + desvio, 0f);
+            float alvo = GuinadaDeRepouso + desvio;
+            if (Mathf.Abs(Mathf.DeltaAngle(transform.eulerAngles.y, alvo)) > .01f) transform.rotation = Quaternion.Euler(0f, alvo, 0f);
         }
 
         void OnEnable()
