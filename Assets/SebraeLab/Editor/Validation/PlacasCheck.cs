@@ -63,10 +63,10 @@ namespace SebraeLab.Editor
             r.Texto.AppendLine("Placas • " + DateTime.Now);
             try
             {
-                // A descompressão só liga quando a porta dos fundos abre; sem ela, os placares do boliche e do arco ficam
+                // A descompressão só liga quando a porta dela destranca; sem isso, os placares do boliche e do arco ficam
                 // inativos e nunca ajustam a caixa ao texto.
                 mission.day.LiberarDescompressao();
-                yield return new WaitForSeconds(PlantaDaTrilha.TempoDaPortaDeVidro + .3f);
+                yield return null;
                 // Passos executados no mesmo iterador: uma exceção chega ao finally e o relatório sai mesmo assim.
                 foreach (var passo in new Func<ManagerMission, Relatorio, IEnumerator>[] { Desenho, Paredes, Giro, GiroDeFrente, Caixa, Mural, DoisLados, OutroLado, Botoes, Memoria })
                 {
@@ -242,7 +242,28 @@ namespace SebraeLab.Editor
             cabeca.SetPositionAndRotation(posicao, rotacao);
             yield return null;
 
-            var giradoras = PlacasPorTexto("SALA DE DESCOMPRESSÃO").Concat(PlacasPorTexto("BOLICHE", true)).ToArray();
+            // A placa de mesmo nome sobre a porta dos fundos fica colada na parede (x 3,93) e é fixa.
+            var daPorta = PlacasPorTexto("SALA DE DESCOMPRESSÃO").Where(p => PlantaDaTrilha.Fundos.Contains(p.transform.position)).ToArray();
+            r.Check(daPorta.Length == 1, $"há uma placa SALA DE DESCOMPRESSÃO sobre a porta dos fundos ({daPorta.Length})");
+            foreach (var fixa in daPorta)
+            {
+                float altura = cabeca.position.y - fixa.transform.position.y;
+                float maior = 0f;
+                foreach (var graus in new[] { 90f, -90f })
+                {
+                    CabecaComDesvio(cabeca, fixa, graus, altura);
+                    yield return null;
+                    yield return null;
+                    maior = Mathf.Max(maior, Mathf.Abs(Mathf.DeltaAngle(fixa.transform.eulerAngles.y, fixa.GuinadaDeRepouso)));
+                }
+                r.Check(!fixa.viraParaQuemOlha && fixa.ColadaEmParede && maior < .01f,
+                    $"a placa da porta dos fundos é fixa e colada na parede (desvio {maior:0.##}°, colada {fixa.ColadaEmParede})");
+            }
+            cabeca.SetPositionAndRotation(posicao, rotacao);
+            yield return null;
+
+            var giradoras = PlacasPorTexto("SALA DE DESCOMPRESSÃO").Where(p => PlantaDaTrilha.Anexo.Contains(p.transform.position))
+                .Concat(PlacasPorTexto("BOLICHE", true)).ToArray();
             r.Check(giradoras.Length >= 2, $"o anexo tem a SALA DE DESCOMPRESSÃO e placas do BOLICHE ativas ({giradoras.Length})");
             foreach (var solta in giradoras)
             {

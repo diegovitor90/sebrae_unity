@@ -119,12 +119,21 @@ namespace SebraeLab.Editor
                 "mesa e pires dentro da Sala 2 (Sala A)");
             Check(PlantaDaTrilha.Sala2.Contains(PlantaDaTrilha.AreaDeConclusao + Vector3.up), "área de conclusão dentro da Sala 2");
             Check(PlantaDaTrilha.Copa.Contains(PlantaDaTrilha.CopoDeCafe), "copo de café na copa");
-            foreach (var p in PlantaDaTrilha.InicioDosLivros) Check(PlantaDaTrilha.SalaDeAula.Contains(p), $"livro começa na sala de aula ({p})");
-            foreach (var p in PlantaDaTrilha.InicioDosNotebooks) Check(PlantaDaTrilha.SalaDeAula.Contains(p), $"notebook começa na sala de aula ({p})");
-            foreach (var p in PlantaDaTrilha.InicioDasCadeiras) Check(PlantaDaTrilha.SalaDeAula.Contains(p), $"cadeira começa na sala de aula ({p})");
-            foreach (var p in PlantaDaTrilha.DestinoDosLivros) Check(PlantaDaTrilha.SalaDeAula.Contains(p), $"destino de livro na sala de aula ({p})");
-            foreach (var p in PlantaDaTrilha.DestinoDasCadeiras) Check(PlantaDaTrilha.SalaDeAula.Contains(p), $"destino de cadeira na sala de aula ({p})");
-            foreach (var p in PlantaDaTrilha.DestinoDosNotebooks) Check(PlantaDaTrilha.SalaDeAula.Contains(p), $"destino de notebook na sala de aula ({p})");
+            foreach (var p in PlantaDaTrilha.InicioDosLivros) Check(PlantaDaTrilha.Fundos.Contains(p), $"livro começa nos fundos ({p})");
+            foreach (var p in PlantaDaTrilha.InicioDosNotebooks) Check(PlantaDaTrilha.Fundos.Contains(p), $"notebook começa nos fundos ({p})");
+            foreach (var p in PlantaDaTrilha.InicioDasCadeiras) Check(PlantaDaTrilha.Fundos.Contains(p), $"cadeira começa nos fundos ({p})");
+            foreach (var p in PlantaDaTrilha.DestinoDosLivros) Check(PlantaDaTrilha.Fundos.Contains(p), $"destino de livro nos fundos ({p})");
+            foreach (var p in PlantaDaTrilha.DestinoDasCadeiras) Check(PlantaDaTrilha.Fundos.Contains(p), $"destino de cadeira nos fundos ({p})");
+            foreach (var p in PlantaDaTrilha.DestinoDosNotebooks) Check(PlantaDaTrilha.Fundos.Contains(p), $"destino de notebook nos fundos ({p})");
+            Check(Igual(PlantaDaTrilha.ChaoDiante(PlantaDaTrilha.InicioDosLivros[0]), new Vector3(-3.7f, 0f, -10.4f)),
+                "livro 1 a pegar: a pessoa fica ao norte da mesa, em z −10,4");
+            Check(Igual(PlantaDaTrilha.ChaoDiante(PlantaDaTrilha.DestinoDosLivros[0]), new Vector3(-4.5f, 0f, -10.8f)),
+                "livro na estante: a pessoa fica a 65 cm da estante, sem encostar na parede");
+            Check(Igual(PlantaDaTrilha.ChaoDiante(PlantaDaTrilha.InicioDasCadeiras[0]), new Vector3(.2f, 0f, -10.0f)),
+                "cadeira 1: a pessoa fica ao lado dela, em x 0,2");
+            Check(Mathf.Abs(PlantaDaTrilha.PortaDosFundosParaOAnexo.x - PlantaDaTrilha.FaceInternaDosFundos) < .001f
+                  && Mathf.Abs(PlantaDaTrilha.PlacaDaPortaDoAnexo.x - 3.93f) < .001f,
+                "a porta da descompressão encosta na face da parede (x 3,96) e a placa fica a 3 cm dela (x 3,93)");
             Check(PlantaDaTrilha.Fundos.Contains(PlantaDaTrilha.ChegadaDosFundos + Vector3.up)
                   && PlantaDaTrilha.Fundos.Contains(PlantaDaTrilha.ParadaDaPortaDoAnexo + Vector3.up),
                 "chegada e parada da porta do anexo nos fundos");

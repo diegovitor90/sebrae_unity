@@ -133,8 +133,7 @@ internal static class DesktopWalkCheck
                 Require(!spot.activeSelf,"Entrega "+name+" em "+item.position+" alvo "+dest);Note("Entrega "+name);
             }
         }
-        Require(m.day.PortaDosFundosAberta,"A porta dos fundos não abriu no fim da organização");
-        yield return new WaitForSeconds(PlantaDaTrilha.TempoDaPortaDeVidro+.3f);
+        Require(m.day.PortaDosFundosAberta,"A porta da descompressão não destravou no fim da organização");
         yield return Click("Maçaneta • descompressão");
         yield return EsperarPassagem();
         Require(PlantaDaTrilha.Anexo.Contains(Chao(body.transform.position)+Vector3.up),"Sala final");Note("5 OK expediente completo");

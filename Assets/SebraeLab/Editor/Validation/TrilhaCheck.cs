@@ -255,7 +255,7 @@ namespace SebraeLab.Editor
             var folha = AcharObjeto("Porta • sala do estagiário");
             var porta = folha ? folha.GetComponent<PortaDeslizante>() : null;
             r.Check(porta, "a porta da Sala 2 é uma PortaDeslizante");
-            r.Check(!AcharObjeto("Maçaneta"), "a porta da Sala 2 não tem maçaneta");
+            r.Check(!AcharObjeto("Maçaneta"), "a porta da Sala 2 não tem macaneta");
             r.Check(!AcharObjeto("Dobradiça da sala"), "a porta da Sala 2 não tem dobradiça");
             if (!porta) yield break;
             r.Check(!porta.Aberta && !mission.day.DoorOpen, "a porta começa fechada");
@@ -435,15 +435,20 @@ namespace SebraeLab.Editor
             foreach (var nome in new[] { "Livro", "Cadeira", "Notebook" })
             {
                 var itens = corpos.Where(b => b.name == nome).ToList();
-                r.Check(itens.Count == 2 && itens.All(i => PlantaDaTrilha.SalaDeAula.Contains(i.position)), $"{nome}: 2 itens, começando na sala de aula");
+                r.Check(itens.Count == 2 && itens.All(i => PlantaDaTrilha.Fundos.Contains(i.position)), $"{nome}: 2 itens, começando nos fundos");
                 var marcas = Object.FindObjectsByType<MeshRenderer>(FindObjectsInactive.Include, FindObjectsSortMode.None)
                     .Where(m => m.name == "Destino • " + nome).ToList();
-                r.Check(marcas.Count == 2 && marcas.All(m => PlantaDaTrilha.SalaDeAula.Contains(m.transform.position)), $"{nome}: 2 destinos na sala de aula");
+                r.Check(marcas.Count == 2 && marcas.All(m => PlantaDaTrilha.Fundos.Contains(m.transform.position)), $"{nome}: 2 destinos nos fundos");
             }
-            r.Check(Caminho(mission, new Vector3(1.4f, 0f, -8.1f), new Vector3(-.2f, 0f, -6.85f), out var entrada),
-                $"da porta ao corredor interno, passando pelas cadeiras ({entrada:0.#} m)");
-            r.Check(Caminho(mission, new Vector3(-.2f, 0f, -6.85f), new Vector3(-4.6f, 0f, -6.85f), out var interno),
-                $"o corredor interno vai até a estante ({interno:0.#} m)");
+            r.Check(!AcharObjetoAtivo(PlantaDaTrilha.NomeDaPortaDeVidro), "a porta de vidro dos fundos não está ativa na cena");
+            var frestas = Object.FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None)
+                .Where(t => t.name.StartsWith("Fresta") || t.name == "Frestas • porta dos fundos").Select(t => t.name).ToList();
+            r.Check(frestas.Count == 0, $"não há frestas na cena ({string.Join(", ", frestas)})");
+            var corredor = new Vector3(2.2f, 0f, -6f);
+            r.Check(Caminho(mission, corredor, PlantaDaTrilha.ChaoDiante(PlantaDaTrilha.InicioDosLivros[0]), out var ate),
+                $"do corredor à mesa do primeiro livro, nos fundos ({ate:0.#} m)");
+            r.Check(Caminho(mission, PlantaDaTrilha.ChaoDiante(PlantaDaTrilha.InicioDosLivros[0]), PlantaDaTrilha.ChaoDiante(PlantaDaTrilha.DestinoDosLivros[0]), out var estante),
+                $"da mesa até a estante ({estante:0.#} m)");
             r.Check(!AcharObjeto("Ala de atividades") && !AcharObjeto("Galeria da praça"), "a ala e a galeria de fora saíram");
         }
 
@@ -451,28 +456,57 @@ namespace SebraeLab.Editor
         {
             r.Secao("Porta dos fundos");
             yield return null;
+            var day = mission.day;
             var corredor = new Vector3(2.2f, 0f, -6f);
-            var fundos = PlantaDaTrilha.ChegadaDosFundos;
             var ida = PortaDeIda();
-            r.Check(!mission.day.PortaDosFundosAberta, "a porta começa trancada");
-            r.Check(!Caminho(mission, corredor, fundos, out _), "trancada, não há caminho do corredor aos fundos (frestas fechadas)");
-            r.Check(ida && !ida.Liberada, "a porta do anexo começa travada");
+            r.Check(!day.PortaDosFundosAberta, "a descompressão começa trancada");
+            r.Check(ida && !ida.Liberada, "a porta da descompressão começa travada");
+            r.Check(Caminho(mission, corredor, PlantaDaTrilha.ChegadaDosFundos, out var livre),
+                $"sem porta de vidro, os fundos estão livres desde o início ({livre:0.#} m do corredor)");
+            r.Check(!Physics.Raycast(new Vector3(2.5f, 1.2f, -9.5f), Vector3.forward, 1.2f, ~0, QueryTriggerInteraction.Ignore),
+                "o vão dos fundos está livre: nada entre (2,5; 1,2; −9,5) e (2,5; 1,2; −8,3)");
+
+            // Posição: a porta encosta na face da parede.
+            var raiz = GameObject.Find("Passagem • descompressão");
+            r.Check(raiz && Limites(raiz).max.x >= 3.95f && Limites(raiz).max.x <= 3.97f,
+                $"a porta e o batente encostam na parede (x máximo {(raiz ? Limites(raiz).max.x : float.NaN):0.###}, esperado 3,95 a 3,97)");
+
+            // Placas coladas na parede e fixas; nenhum texto da porta de vidro.
+            var daPorta = PlacaEm("SALA DE DESCOMPRESSÃO", PlantaDaTrilha.PlacaDaPortaDoAnexo);
+            var comp = daPorta ? daPorta.GetComponent<Placa>() : null;
+            r.Check(daPorta && Mathf.Abs(daPorta.position.x - 3.93f) <= .02f, $"a placa da porta diz SALA DE DESCOMPRESSÃO e fica em x {(daPorta ? daPorta.position.x : float.NaN):0.###}");
+            r.Check(comp && comp.ColadaEmParede && !comp.viraParaQuemOlha, $"a placa da porta está colada na parede e fica fixa (colada {comp && comp.ColadaEmParede}, vira {comp && comp.viraParaQuemOlha})");
+            r.Check(!ExistePlacaCom("ABRE AO CONCLUIR") && !ExistePlacaCom("ENTRADA LIBERADA"), "nenhuma placa fala de \"abre ao concluir\" nem de \"entrada liberada\"");
+
+            // Travada: o clique mostra o aviso por 3 s e não atravessa.
+            var aviso = PlacaEm("Disponível ao fim do expediente", PlantaDaTrilha.PlacaDaPortaDoAnexo + Vector3.down * .16f);
+            r.Check(aviso && !aviso.gameObject.activeSelf, "o aviso da porta começa escondido");
+            var macaneta = GameObject.Find("Maçaneta • descompressão");
+            r.Check(macaneta && day.IsStation(macaneta), "a macaneta da descompressão responde ao clique do modo PC");
             var cabecaAntes = mission.playerHead.position;
-            r.Check(ida && !ida.Usar(), "travada, a maçaneta do anexo não faz nada");
+            r.Check(ida && !ida.Usar(), "travada, a macaneta do anexo não faz nada");
+            r.Check(macaneta && day.UseStation(macaneta), "o clique na macaneta é aceito");
+            yield return null;
+            yield return null;
+            r.Check(aviso && aviso.gameObject.activeSelf, "um clique na porta travada mostra \"Disponível ao fim do expediente\"");
+            var avisoComp = aviso ? aviso.GetComponent<Placa>() : null;
+            r.Check(avisoComp && avisoComp.ColadaEmParede && !avisoComp.viraParaQuemOlha, "o aviso também fica colado na parede e fixo");
             yield return new WaitForSeconds(Passagem.Tempo * 2f + .2f);
             r.Check(Distancia2D(mission.playerHead.position, cabecaAntes) < .05f, "travada, a cabeça não sai do lugar");
-            var vidro = GameObject.Find(PlantaDaTrilha.NomeDaPortaDeVidro);
-            float xAntes = vidro ? Limites(vidro).center.x : float.NaN; // o pivô do FBX fica longe da porta: mede o vidro visível
-            mission.day.LiberarDescompressao();
-            yield return new WaitForSeconds(PlantaDaTrilha.TempoDaPortaDeVidro + .3f);
-            r.Check(mission.day.PortaDosFundosAberta, "LiberarDescompressao abre a porta");
-            r.Check(vidro && GameObjectUtility.GetStaticEditorFlags(vidro) == 0, "a porta de vidro não tem marca de estático (senão não desliza em Play)");
-            float xDepois = vidro ? Limites(vidro).center.x : float.NaN;
-            r.Check(vidro && Mathf.Abs(xAntes - xDepois - PlantaDaTrilha.CursoDaPortaDeVidro) < .05f, $"a porta de vidro deslizou para oeste (centro de {xAntes:0.##} para {xDepois:0.##})");
-            r.Check(Caminho(mission, corredor, fundos, out var d), $"aberta, chega-se aos fundos a pé ({d:0.#} m)");
+            yield return new WaitForSeconds(Mathf.Max(0f, 3.2f - (Passagem.Tempo * 2f + .2f)));
+            r.Check(aviso && !aviso.gameObject.activeSelf, "o aviso some depois de 3 s");
+
+            day.LiberarDescompressao();
+            yield return null;
+            r.Check(day.PortaDosFundosAberta, "LiberarDescompressao abre a porta");
             r.Check(ida && ida.Liberada, "a porta do anexo destrava");
-            r.Check(AcharPlaca("DESCOMPRESSÃO   •   ENTRADA LIBERADA"), "a placa da porta diz que a entrada foi liberada");
+            r.Check(Caminho(mission, corredor, PlantaDaTrilha.ChegadaDosFundos, out var d), $"destrancada, os fundos seguem livres ({d:0.#} m)");
         }
+
+        /// <summary>Placa (TextMesh raiz de uma Placa) pelo texto exato e a menos de 5 cm de <paramref name="onde"/>, ativa ou não.</summary>
+        static Transform PlacaEm(string texto, Vector3 onde) =>
+            Object.FindObjectsByType<TextMesh>(FindObjectsInactive.Include, FindObjectsSortMode.None)
+                .Where(t => t.name == "Placa" && t.text == texto && Vector3.Distance(t.transform.position, onde) < .05f).Select(t => t.transform).FirstOrDefault();
 
         static IEnumerator Caminhada(ManagerMission mission, Relatorio r)
         {
@@ -486,6 +520,7 @@ namespace SebraeLab.Editor
                 ("porta da Sala 2", PlantaDaTrilha.ParadaDaPortaDaSala2), ("dentro da Sala 2", PlantaDaTrilha.ParadaDoPires),
                 ("mural", PlantaDaTrilha.ParadaDoMural), ("bancada", PlantaDaTrilha.ParadaDaBancada), ("pires", PlantaDaTrilha.ParadaDoPires),
             };
+            paradas.Add(("porta dos fundos", PlantaDaTrilha.ParadaDaPortaDosFundos));
             for (int i = 0; i < 2; i++)
             {
                 paradas.Add(($"livro {i + 1}", PlantaDaTrilha.ChaoDiante(PlantaDaTrilha.InicioDosLivros[i])));
@@ -501,14 +536,16 @@ namespace SebraeLab.Editor
                 paradas.Add(($"notebook {i + 1}", PlantaDaTrilha.ChaoDiante(PlantaDaTrilha.InicioDosNotebooks[i])));
                 paradas.Add(($"mesa {i + 1}", PlantaDaTrilha.ChaoDiante(PlantaDaTrilha.DestinoDosNotebooks[i])));
             }
-            paradas.Add(("porta dos fundos", PlantaDaTrilha.ParadaDaPortaDosFundos));
-            paradas.Add(("porta do anexo", PlantaDaTrilha.ParadaDaPortaDoAnexo));
+            paradas.Add(("porta da descompressão", PlantaDaTrilha.ParadaDaPortaDoAnexo));
             mission.day.LiberarDescompressao();
-            yield return new WaitForSeconds(PlantaDaTrilha.TempoDaPortaDeVidro + .3f);
+            yield return null;
             float total = 0f;
             for (int i = 1; i < paradas.Count; i++)
             {
-                bool ok = Caminho(mission, paradas[i - 1].ponto, paradas[i].ponto, out var d);
+                // Itens e marcas ocupam o chão onde a pessoa "fica": a parada é o chão livre mais próximo, a até 1 m do ponto.
+                var de = ParadaLivre(mission, paradas[i - 1].ponto);
+                var ate = ParadaLivre(mission, paradas[i].ponto);
+                bool ok = Caminho(mission, de, ate, out var d);
                 r.Check(ok && d <= PlantaDaTrilha.LimiteDoTrecho,
                     $"{paradas[i - 1].nome} → {paradas[i].nome}: {(ok ? d.ToString("0.#") + " m" : "sem caminho")}");
                 total += d;
@@ -639,9 +676,9 @@ namespace SebraeLab.Editor
         {
             r.Secao("Anexo da descompressão");
             mission.day.LiberarDescompressao();
-            yield return new WaitForSeconds(PlantaDaTrilha.TempoDaPortaDeVidro + .3f);
+            yield return null;
             var raiz = GameObject.Find(PlantaDaTrilha.NomeDoAnexo);
-            r.Check(raiz, "o anexo liga quando a porta dos fundos abre");
+            r.Check(raiz, "o anexo liga quando a porta da descompressão destranca");
             if (!raiz) yield break;
             var caixa = Limites(raiz);
             r.Check(caixa.min.x >= PlantaDaTrilha.FaceLesteDoPredio - .01f && caixa.max.z <= PlantaDaTrilha.InicioDoVidroDaRecepcao,
@@ -655,9 +692,9 @@ namespace SebraeLab.Editor
             var dasAtividades = placas.Where(t => t != volta).ToList();
             r.Check(dasAtividades.Count >= 5 && dasAtividades.All(t => Mathf.Abs(Mathf.DeltaAngle(Repouso(t.transform), PlantaDaTrilha.GuinadaDaDescompressao)) < .5f),
                 $"as {dasAtividades.Count} placas das atividades têm guinada de repouso 90°");
-            var placaDaPorta = AcharPlaca("DESCOMPRESSÃO");
+            var placaDaPorta = PlacaEm("SALA DE DESCOMPRESSÃO", PlantaDaTrilha.PlacaDaPortaDoAnexo);
             r.Check(placaDaPorta && Mathf.Abs(Mathf.DeltaAngle(Repouso(placaDaPorta), PlantaDaTrilha.GuinadaDaPlacaDaPortaDoAnexo)) < .5f,
-                "a placa DESCOMPRESSÃO fica sobre a porta dos fundos, lida por quem olha para leste (guinada de repouso)");
+                "a placa SALA DE DESCOMPRESSÃO fica sobre a porta dos fundos, lida por quem olha para leste (guinada de repouso)");
             r.Check(!Peca("SALA DE DESCOMPRESSÃO") && !Peca("VOLTAR AO PRÉDIO"), "os botões antigos de ida e volta saíram");
             r.Check(Peca("RECOMEÇAR O DIA"), "RECOMEÇAR O DIA continua no anexo");
 
@@ -669,7 +706,11 @@ namespace SebraeLab.Editor
             var cabeca = mission.playerHead;
             var marcador = Object.FindFirstObjectByType<MarcadorDoObjetivo>(FindObjectsInactive.Include);
 
-            r.Check(ida.Usar(), "a maçaneta dos fundos responde");
+            var macaneta = GameObject.Find("Maçaneta • descompressão");
+            r.Check(macaneta && mission.day.UseStation(macaneta), "o clique na macaneta dos fundos é aceito");
+            yield return null;
+            yield return null;
+            r.Check(passagem.EmAndamento, "destrancada, o clique na macaneta inicia a passagem");
             r.Check(!ida.Usar() && !deVolta.Usar(), "um segundo uso durante a passagem é ignorado");
             yield return new WaitForSeconds(Passagem.Tempo * 2f + .3f);
             r.Check(NoAnexo(cabeca), $"a porta dos fundos leva para dentro do anexo {Fmt(cabeca.position)}");
@@ -680,7 +721,7 @@ namespace SebraeLab.Editor
             r.Check(marcador && !marcador.gameObject.activeSelf, "dentro do anexo, o marcador se apaga");
             r.Check(mission.day.SetaDoHud() == "", "dentro do anexo, o HUD do PC fica sem seta");
 
-            r.Check(deVolta.Usar(), "a maçaneta do anexo responde");
+            r.Check(deVolta.Usar(), "a macaneta do anexo responde");
             yield return new WaitForSeconds(Passagem.Tempo * 2f + .3f);
             r.Check(NosFundos(cabeca), $"a porta do anexo devolve aos fundos {Fmt(cabeca.position)}");
             r.Check(Mathf.Abs(Mathf.DeltaAngle(GuinadaDaCabeca(cabeca), PlantaDaTrilha.GuinadaDeChegadaDosFundos)) < 10f,
@@ -690,7 +731,7 @@ namespace SebraeLab.Editor
             r.Check(marcador && marcador.gameObject.activeSelf, "de volta aos fundos, o marcador acende de novo");
 
             // Interrompida no meio do escurecimento (objeto desligado), a passagem não pode deixar a tela escura nem travada.
-            r.Check(ida.Usar(), "a maçaneta dos fundos responde de novo");
+            r.Check(ida.Usar(), "a macaneta dos fundos responde de novo");
             yield return new WaitForSeconds(Passagem.Tempo * .5f);
             bool escurecia = passagem.EmAndamento && passagem.Escuro.activeSelf;
             passagem.gameObject.SetActive(false);
@@ -1227,9 +1268,25 @@ namespace SebraeLab.Editor
 
             // Item: o primeiro livro, a etapa já é a da organização.
             var corpos = Object.FindObjectsByType<Rigidbody>(FindObjectsSortMode.None);
+            var marcador = Object.FindFirstObjectByType<MarcadorDoObjetivo>(FindObjectsInactive.Include);
+            ColocarJogador(mission, PlantaDaTrilha.Nascimento); // fora do anexo, para o marcador estar aceso
+            yield return null; yield return null; yield return null;
             var inicioDoLivro = PlantaDaTrilha.InicioDosLivros[0];
             var livro = corpos.Where(b => b.name == "Livro").OrderBy(b => Vector3.Distance(b.position, inicioDoLivro)).FirstOrDefault();
             var pegaLivro = livro ? livro.GetComponent<XRGrabInteractable>() : null;
+            if (marcador && livro && pegaLivro)
+            {
+                r.Check(marcador.Frase == "Pegar o livro" && Vector3.Distance(marcador.Ponto, livro.position) < .3f,
+                    $"organização, mão vazia: o marcador diz \"{marcador.Frase}\" e fica sobre o livro dos fundos");
+                pegaLivro.selectEntered.Invoke(new SelectEnterEventArgs());
+                yield return null; yield return null; yield return null;
+                var estante = PlantaDaTrilha.DestinoDosLivros[0];
+                r.Check(marcador.Frase == "Guardar o livro na estante" && Vector3.Distance(marcador.Ponto, estante) < .15f,
+                    $"livro na mão: o marcador diz \"{marcador.Frase}\" e fica na estante ({Vector3.Distance(marcador.Ponto, estante):0.###} m do lugar)");
+                pegaLivro.selectExited.Invoke(new SelectExitEventArgs());
+                yield return null; yield return null;
+            }
+            else r.Check(false, "marcador ou livro ausente para o teste do marcador na organização");
             if (pegaLivro)
             {
                 var (origem, giroDoLivro) = (livro.position, livro.rotation);
@@ -1243,6 +1300,32 @@ namespace SebraeLab.Editor
                     $"livro solto a {perto * 100:0} cm da marca encaixa (preso: {livro.isKinematic})");
             }
             else r.Check(false, "livro não encontrado");
+
+            // Os outros cinco itens, na ordem do jogo (livro, cadeiras, notebooks): o sexto conclui a organização.
+            var entregas = new List<(string nome, Vector3 inicio, Vector3 destino)>
+            {
+                ("Livro", PlantaDaTrilha.InicioDosLivros[1], PlantaDaTrilha.DestinoDosLivros[1]),
+                ("Cadeira", PlantaDaTrilha.InicioDasCadeiras[0], PlantaDaTrilha.DestinoDasCadeiras[0]),
+                ("Cadeira", PlantaDaTrilha.InicioDasCadeiras[1], PlantaDaTrilha.DestinoDasCadeiras[1]),
+                ("Notebook", PlantaDaTrilha.InicioDosNotebooks[0], PlantaDaTrilha.DestinoDosNotebooks[0]),
+                ("Notebook", PlantaDaTrilha.InicioDosNotebooks[1], PlantaDaTrilha.DestinoDosNotebooks[1]),
+            };
+            int entregues = 1;
+            foreach (var (nome, inicio, destino) in entregas)
+            {
+                var item = corpos.Where(b => b.name == nome && !b.isKinematic).OrderBy(b => Vector3.Distance(b.position, inicio)).FirstOrDefault();
+                var pega = item ? item.GetComponent<XRGrabInteractable>() : null;
+                if (!pega) { r.Check(false, $"{nome} em {Fmt(inicio)} não encontrado"); continue; }
+                yield return Soltar(pega, item, destino, Quaternion.identity);
+                bool preso = item.isKinematic && !pega.enabled;
+                if (preso) entregues++;
+                r.Check(preso, $"{nome} entregue nos fundos em {Fmt(destino)} ({entregues} de 6)");
+            }
+            r.Check(entregues == 6 && etapas.Em(EtapaExpediente.Descompressao) && day.PortaDosFundosAberta,
+                $"os seis itens entregues concluem a organização e a descompressão está liberada ({entregues} de 6, etapa {etapas.Atual})");
+            yield return null; yield return null; yield return null;
+            r.Check(marcador && marcador.Frase == "Entrar na descompressão" && Vector3.Distance(marcador.Ponto, PlantaDaTrilha.AlvoDaPortaDaDescompressao) < .01f,
+                $"no fim, o marcador diz \"{(marcador ? marcador.Frase : "?")}\" e fica sobre a porta da descompressão");
         }
 
         /// <summary>Pega o item, leva até <paramref name="onde"/> e solta, como as mãos fariam; espera o jogo processar a soltura.</summary>
@@ -1256,6 +1339,32 @@ namespace SebraeLab.Editor
         }
 
         // ------------------------------------------------------------------------------------------- Ajudantes
+
+        /// <summary>
+        /// Chão onde um corpo de 0,22 m de raio cabe, o mais perto possível de <paramref name="ponto"/> (a até 1 m, em passos de 10 cm).
+        /// Itens soltos no chão ocupam o lugar em que a pessoa "fica" (cadeiras), então a parada é o primeiro chão livre ao lado.
+        /// Devolve o próprio ponto se nenhum servir.
+        /// </summary>
+        static Vector3 ParadaLivre(ManagerMission mission, Vector3 ponto)
+        {
+            var jogador = mission.playerRoot;
+            bool Livre(Vector3 v)
+            {
+                if (!Physics.Raycast(v + Vector3.up * .6f, Vector3.down, out var chao, 1.2f, ~0, QueryTriggerInteraction.Ignore)) return false;
+                if (chao.point.y < -.3f || chao.point.y > .5f || (jogador && chao.collider.transform.IsChildOf(jogador))) return false;
+                var baixo = new Vector3(v.x, chao.point.y + .15f + .22f, v.z);
+                var alto = new Vector3(v.x, chao.point.y + 1.75f - .22f, v.z);
+                return !Physics.OverlapCapsule(baixo, alto, .22f, ~0, QueryTriggerInteraction.Ignore).Any(c => !(jogador && c.transform.IsChildOf(jogador)));
+            }
+            for (float raio = 0f; raio <= 1f; raio += .1f)
+                for (int k = 0; k < (raio == 0f ? 1 : 16); k++)
+                {
+                    float ang = k * Mathf.PI / 8f;
+                    var v = ponto + new Vector3(Mathf.Cos(ang) * raio, 0f, Mathf.Sin(ang) * raio);
+                    if (Livre(v)) return v;
+                }
+            return ponto;
+        }
 
         /// <summary>
         /// Busca em largura numa grade de 20 cm, em quatro direções, com um corpo de 0,22 m de raio e 1,75 m de altura:

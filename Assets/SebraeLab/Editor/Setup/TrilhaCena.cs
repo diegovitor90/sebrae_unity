@@ -37,8 +37,8 @@ namespace SebraeLab.Editor
             RemoverDivisoriaDaSala2();
             MoverGeladeira();
             MontarCubiculo();
-            var vidro = Achar(PlantaDaTrilha.NomeDaPortaDeVidro).gameObject;
-            GameObjectUtility.SetStaticEditorFlags(vidro, 0); // estática, ela não desliza em Play (lote estático)
+            // A porta de vidro dos fundos sai de cena: só a porta da descompressão fica travada até o fim do expediente.
+            Achar(PlantaDaTrilha.NomeDaPortaDeVidro).gameObject.SetActive(false);
             EditorSceneManager.MarkSceneDirty(cena);
             EditorSceneManager.SaveScene(cena);
             Debug.Log("SEBRAE_TRILHA_CENA_AJUSTADA");

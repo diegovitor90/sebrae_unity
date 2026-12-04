@@ -15,7 +15,7 @@ O plano previa a descompressão provisória nesta etapa e o anexo definitivo na 
 As regras de acesso continuam as do plano:
 
 - A fachada fica fechada o tempo todo.
-- A porta de vidro dos fundos só abre depois dos seis itens organizados.
+- A porta da sala de descompressão, nos fundos, só abre depois dos seis itens organizados.
 - O anexo só aparece e só pode ser acessado depois disso, pela porta com maçaneta dos fundos.
 
 > A branch `feature/etapa3-boliche` usa "etapa 3" em outro sentido (era a terceira etapa de desenvolvimento, o boliche). No plano, Etapa 3 é o anexo.

@@ -96,38 +96,31 @@ namespace SebraeLab.Missions
         public static readonly Vector3 Cartilha = new Vector3(3.25f, .57f, .16f);
         public static readonly Vector3 Prototipo = new Vector3(3.4f, .68f, -.58f);
 
-        // ---------------------------------------------------------------- Sala de aula (Sala B do prédio)
-        public static readonly Bounds SalaDeAula = new Bounds(new Vector3(-2.625f, 1.4f, -7.5f), new Vector3(5.75f, 2.8f, 2.1f));
-        public static readonly Vector3 Estante = new Vector3(-5.15f, .55f, -7.45f);
+        // ---------------------------------------------------------------- Organização, nos fundos
+        // A Sala de aula (Sala B do prédio, 3,7 m ao norte daqui) fica vazia. Os móveis e os seis itens ficam nos fundos.
+        public static readonly Vector3 Estante = new Vector3(-5.15f, .55f, -11.15f);
         /// <summary>Tamanho antes de girar; a estante é girada 90° e o comprimento fica ao longo da parede oeste.</summary>
         public static readonly Vector3 TamanhoDaEstante = new Vector3(1.45f, 1.1f, .65f);
-        public static readonly Vector3[] Mesas = { new Vector3(-3.7f, .45f, -8.15f), new Vector3(-2.05f, .45f, -8.15f) };
+        public static readonly Vector3[] Mesas = { new Vector3(-3.7f, .45f, -11.85f), new Vector3(-2.05f, .45f, -11.85f) };
         public static readonly Vector3 TamanhoDaMesa = new Vector3(1.45f, .9f, .7f);
-        public static readonly Vector3[] InicioDosLivros = { new Vector3(-3.7f, .94f, -8.15f), new Vector3(-2.05f, .94f, -8.15f) };
-        public static readonly Vector3[] DestinoDosLivros = { new Vector3(-5.15f, 1.14f, -7.1f), new Vector3(-5.15f, 1.14f, -7.8f) };
-        /// <summary>Logo depois da porta, encostadas na divisória: sobra cerca de 1 m entre elas e a parede do corredor.</summary>
-        public static readonly Vector3[] InicioDasCadeiras = { new Vector3(-.7f, .26f, -7.6f), new Vector3(-.7f, .26f, -8.2f) };
-        public static readonly Vector3[] DestinoDasCadeiras = { new Vector3(-3.7f, .26f, -7.45f), new Vector3(-2.05f, .26f, -7.45f) };
+        public static readonly Vector3[] InicioDosLivros = { new Vector3(-3.7f, .94f, -11.85f), new Vector3(-2.05f, .94f, -11.85f) };
+        public static readonly Vector3[] DestinoDosLivros = { new Vector3(-5.15f, 1.14f, -10.8f), new Vector3(-5.15f, 1.14f, -11.5f) };
+        /// <summary>Perto da entrada dos fundos, em x 0,2; a metade leste (x de 1,3 a 3,96) fica livre para o caminho até a porta.</summary>
+        public static readonly Vector3[] InicioDasCadeiras = { new Vector3(.2f, .26f, -10.0f), new Vector3(.2f, .26f, -10.6f) };
+        public static readonly Vector3[] DestinoDasCadeiras = { new Vector3(-3.7f, .26f, -11.15f), new Vector3(-2.05f, .26f, -11.15f) };
         /// <summary>Na prateleira do meio da estante.</summary>
-        public static readonly Vector3[] InicioDosNotebooks = { new Vector3(-5.15f, .61f, -7.1f), new Vector3(-5.15f, .61f, -7.8f) };
-        public static readonly Vector3[] DestinoDosNotebooks = { new Vector3(-3.7f, .92f, -8.15f), new Vector3(-2.05f, .92f, -8.15f) };
+        public static readonly Vector3[] InicioDosNotebooks = { new Vector3(-5.15f, .61f, -10.8f), new Vector3(-5.15f, .61f, -11.5f) };
+        public static readonly Vector3[] DestinoDosNotebooks = { new Vector3(-3.7f, .92f, -11.85f), new Vector3(-2.05f, .92f, -11.85f) };
 
         // ---------------------------------------------------------------- Fundos
+        /// <summary>Porta de vidro original do prédio. Fica desligada na cena (o TrilhaCena a apaga): só a porta da descompressão tranca.</summary>
         public const string NomeDaPortaDeVidro = "Backroom GlassDoor";
-        public const float CursoDaPortaDeVidro = 2.4f;
-        public const float TempoDaPortaDeVidro = 1f;
-        public static readonly Vector3 PlacaDaPortaDosFundos = new Vector3(1.79f, 2.45f, -8.8f);
-        public const float GuinadaDaPortaDosFundos = 180f;
-        /// <summary>Vãos sem colisão ao lado da porta de vidro, por onde se entraria nos fundos antes da hora.</summary>
-        public static readonly Bounds[] Frestas =
-        {
-            new Bounds(new Vector3(3.35f, 1.4f, -9f), new Vector3(.8f, 2.8f, .3f)),
-            new Bounds(new Vector3(.2f, 1.4f, -8.95f), new Vector3(.9f, 2.8f, .3f)),
-        };
         public static readonly Bounds Fundos = new Bounds(new Vector3(-.875f, 1.4f, -11.85f), new Vector3(9.25f, 2.8f, 5.5f));
-        /// <summary>Onde a porta do anexo devolve a pessoa: 0,85 m para dentro dos fundos, diante da porta.</summary>
+        /// <summary>Face interna da parede leste dos fundos, onde a porta da descompressão encosta.</summary>
+        public const float FaceInternaDosFundos = 3.96f;
+        /// <summary>Onde a porta do anexo devolve a pessoa: 1,2 m para dentro dos fundos, diante da porta.</summary>
         public static readonly Vector3 ChegadaDosFundos = new Vector3(2.75f, 0f, -12.5f);
-        public const float GuinadaDeChegadaDosFundos = 270f; // olhando para oeste, para a porta de vidro
+        public const float GuinadaDeChegadaDosFundos = 270f; // olhando para oeste, de costas para a porta
 
         // ---------------------------------------------------------------- Anexo da descompressão (Etapa 3)
         public const string NomeDoAnexo = "Anexo de descompressão";
@@ -150,7 +143,7 @@ namespace SebraeLab.Missions
         /// <summary>Sem giro, as placas da sala continuam com a mesma guinada.</summary>
         public const float GuinadaDaDescompressao = 90f;
         /// <summary>Porta na face interna da parede leste dos fundos; a folha fica virada para dentro dos fundos.</summary>
-        public static readonly Vector3 PortaDosFundosParaOAnexo = new Vector3(3.75f, 0f, -12.5f);
+        public static readonly Vector3 PortaDosFundosParaOAnexo = new Vector3(FaceInternaDosFundos, 0f, -12.5f);
         public const float GuinadaDaPortaDosFundosParaOAnexo = 270f;
         /// <summary>Porta na face interna da parede oeste do anexo (x local 41,07), frente a frente com a dos fundos.</summary>
         public static readonly Vector3 PortaDoAnexoParaOsFundos = NaDescompressao(new Vector3(41.07f, 0f, -5f));
@@ -158,7 +151,7 @@ namespace SebraeLab.Missions
         /// <summary>1 m para dentro do anexo; em z local −5, longe do botão REARMAR BOLICHE (z local −3).</summary>
         public static readonly Vector3 ChegadaNoAnexo = NaDescompressao(new Vector3(42.1f, 0f, -5f));
         public const float GuinadaDeChegadaNoAnexo = 90f; // olhando para leste, para a pista
-        public static readonly Vector3 PlacaDaPortaDoAnexo = new Vector3(3.7f, 2.45f, -12.5f);
+        public static readonly Vector3 PlacaDaPortaDoAnexo = new Vector3(3.93f, 2.45f, -12.5f);
         public const float GuinadaDaPlacaDaPortaDoAnexo = 90f; // lida por quem olha para leste
         public static readonly Vector3 PlacaDeVoltaNoAnexo = NaDescompressao(new Vector3(41.12f, 2.45f, -5f));
         public const float GuinadaDaPlacaDeVolta = 270f; // lida por quem olha para oeste
@@ -181,13 +174,11 @@ namespace SebraeLab.Missions
         public static readonly Vector3 AlvoDaPortaDaDescompressao = new Vector3(3.9f, 2.15f, -12.5f);
 
         /// <summary>
-        /// Onde a pessoa fica para pegar ou entregar algo em <paramref name="ponto"/>. Na sala de aula, é o corredor
-        /// interno (z −6,85) na altura do ponto, sem encostar na parede oeste; fora dela, é o chão sob o ponto.
+        /// Onde a pessoa fica para pegar ou entregar algo em <paramref name="ponto"/> nos fundos: ao norte dos móveis (z no máximo
+        /// −10,4, ou o próprio z do ponto se for mais ao norte) e a 65 cm da estante, sem encostar na parede oeste.
         /// </summary>
         public static Vector3 ChaoDiante(Vector3 ponto) =>
-            SalaDeAula.Contains(new Vector3(ponto.x, 1.4f, ponto.z))
-                ? new Vector3(Mathf.Max(ponto.x, -4.5f), 0f, -6.85f)
-                : new Vector3(ponto.x, 0f, ponto.z);
+            new Vector3(Mathf.Max(ponto.x, -4.5f), 0f, Mathf.Max(ponto.z, -10.4f));
 
         // ---------------------------------------------------------------- Caminhada (grade de 20 cm, quatro direções)
         public const float LimiteDoTrecho = 18f;

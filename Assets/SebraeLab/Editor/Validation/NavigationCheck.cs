@@ -33,9 +33,11 @@ namespace SebraeLab.Editor
         {
             PlantaDaTrilha.Nascimento, PlantaDaTrilha.ParadaDoGerente, new Vector3(4.1f, 0, 6.3f), new Vector3(2.4f, 0, 1f), new Vector3(1.4f, 0, -4f),
             PlantaDaTrilha.ParadaDoPires, new Vector3(1.4f, 0, -4f), PlantaDaTrilha.ParadaDoMural, PlantaDaTrilha.ParadaDaBancada,
-            new Vector3(1.4f, 0, -6f), new Vector3(1.2f, 0, -8.1f), new Vector3(.1f, 0, -7.9f), new Vector3(.1f, 0, -6.9f),
-            new Vector3(-4.6f, 0, -6.85f), new Vector3(.1f, 0, -6.9f), new Vector3(1.2f, 0, -8.1f), PlantaDaTrilha.ParadaDaPortaDosFundos,
-            PlantaDaTrilha.ChegadaDosFundos, new Vector3(-3f, 0, -12.5f), PlantaDaTrilha.ChegadaDosFundos,
+            new Vector3(1.4f, 0, -6f), PlantaDaTrilha.ParadaDaPortaDosFundos,
+            // Organização nos fundos: junto à mesa do livro, junto à estante e junto à segunda mesa; depois a porta da descompressão.
+            PlantaDaTrilha.ChaoDiante(PlantaDaTrilha.InicioDosLivros[0]), PlantaDaTrilha.ChaoDiante(PlantaDaTrilha.DestinoDosLivros[0]),
+            PlantaDaTrilha.ChaoDiante(PlantaDaTrilha.DestinoDosNotebooks[1]), PlantaDaTrilha.ParadaDaPortaDoAnexo,
+            PlantaDaTrilha.ChegadaDosFundos, PlantaDaTrilha.ParadaDaPortaDosFundos,
             // (2,4; 4,6): sobe pelo lado oeste do pufe junto à fachada (3,55; 3,22), que o planejador da grade não enxerga.
             new Vector3(1.4f, 0, -6f), new Vector3(2.4f, 0, 1f), new Vector3(2.4f, 0, 4.6f), PlantaDaTrilha.Nascimento,
         };
@@ -49,7 +51,7 @@ namespace SebraeLab.Editor
         static readonly (string nome, Vector3 ponto)[] Ambientes =
         {
             ("Recepção", PlantaDaTrilha.Nascimento), ("Sala 2", PlantaDaTrilha.ParadaDoPires), ("Corredor", new Vector3(2.2f, 0, -6f)),
-            ("Sala de aula", new Vector3(-3f, 0, -6.85f)), ("Fundos", new Vector3(0f, 0, -12f)),
+            ("Fundos, lado da estante", PlantaDaTrilha.ChaoDiante(PlantaDaTrilha.InicioDosLivros[0])), ("Fundos", new Vector3(0f, 0, -12f)),
             ("Descompressão", PlantaDaTrilha.NaDescompressao(new Vector3(48, 0, -5))),
         };
 
@@ -95,8 +97,8 @@ namespace SebraeLab.Editor
             var r = new Relatorio();
             r.Texto.AppendLine("Navegação, tetos e luzes • " + DateTime.Now);
             yield return null;
-            mission.day.LiberarDescompressao(); // porta dos fundos aberta e descompressão ligada para o teste
-            yield return new WaitForSeconds(PlantaDaTrilha.TempoDaPortaDeVidro + .3f);
+            mission.day.LiberarDescompressao(); // porta da descompressão destravada e anexo ligado para o teste
+            yield return null;
 
             Secao(r, "Locomoção", Locomocao);
             Secao(r, "Iluminação", Iluminacao);

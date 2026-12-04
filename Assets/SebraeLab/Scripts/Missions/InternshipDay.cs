@@ -22,8 +22,7 @@ namespace SebraeLab.Missions
         GameObject confirm, coffeeSpot;
         Passagem passagem;
         PortaDoAnexo portaDeIda, portaDeVolta;
-        PortaDeVidro portaDeVidro;
-        TextMesh placaDaPorta;
+        TextMesh avisoDaPorta; float avisoAte;
         bool portaDosFundosAberta;
         // Organização: item que está na mão e itens ainda não entregues, por tipo (livro, cadeira, notebook).
         GameObject itemNaMao;
@@ -158,7 +157,7 @@ namespace SebraeLab.Missions
         /// Porta com maçaneta que leva ao outro lado pela passagem escura. A folha fica na face da parede, virada para a sala
         /// de onde se usa (+Z local), e não abre. No Quest, segurar a maçaneta; no PC, mirar e clicar.
         /// </summary>
-        PortaDoAnexo PortaDePassagem(string lado,Vector3 face,float guinada,Vector3 chegada,float guinadaDeChegada)
+        PortaDoAnexo PortaDePassagem(string lado,Vector3 face,float guinada,Vector3 chegada,float guinadaDeChegada,bool avisaTrava=false)
         {
             var raiz=new GameObject("Passagem • "+lado).transform;
             raiz.SetParent(area,false);
@@ -173,9 +172,9 @@ namespace SebraeLab.Missions
             // Solta a maçaneta antes de atravessar: a mão não fica presa a ela do outro lado.
             grip.selectEntered.AddListener(_=>pending.Add(()=>{
                 if(grip.isSelected) grip.interactionManager.CancelInteractableSelection((IXRSelectInteractable)grip);
-                porta.Usar();
+                if(!porta.Liberada && avisaTrava) AvisarPortaTravada(); else porta.Usar();
             }));
-            desktopActions[knob]=()=>porta.Usar();
+            desktopActions[knob]=()=>{ if(!porta.Liberada && avisaTrava) AvisarPortaTravada(); else porta.Usar(); };
             return porta;
         }
         GameObject Shape(string name,Vector3 pos,Vector3 size,Color color,PrimitiveType type=PrimitiveType.Cube,Transform parent=null)
@@ -322,7 +321,7 @@ namespace SebraeLab.Missions
             });
         }
 
-        /// <summary>Sala de aula na Sala B: estante e duas mesas; os 6 itens começam dentro da própria sala.</summary>
+        /// <summary>Organização nos fundos: estante e duas mesas; os 6 itens começam e terminam nos fundos.</summary>
         void MontarOrganizacao()
         {
             var estante=Shape("Prateleira",PlantaDaTrilha.Estante,PlantaDaTrilha.TamanhoDaEstante,teal);
@@ -338,34 +337,31 @@ namespace SebraeLab.Missions
             for(int i=0;i<2;i++) Delivery("Notebook",PlantaDaTrilha.InicioDosNotebooks[i],PlantaDaTrilha.DestinoDosNotebooks[i],new Vector3(.4f,.025f,.28f),Color.gray,2);
         }
 
-        /// <summary>Porta de vidro dos fundos trancada até o fim, frestas fechadas e porta do anexo montada, ainda trancada.</summary>
+        /// <summary>Porta da descompressão encostada na parede leste dos fundos, trancada até o fim; sem porta de vidro nem frestas.</summary>
         void MontarFundos()
         {
-            var vidro=GameObject.Find(PlantaDaTrilha.NomeDaPortaDeVidro);
-            if(!vidro) throw new InvalidOperationException("Porta de vidro dos fundos ausente: "+PlantaDaTrilha.NomeDaPortaDeVidro);
-            portaDeVidro=vidro.AddComponent<PortaDeVidro>();
-            placaDaPorta=Sign("DESCOMPRESSÃO   •   ABRE AO CONCLUIR O EXPEDIENTE",PlantaDaTrilha.PlacaDaPortaDosFundos,.067f,PlantaDaTrilha.GuinadaDaPortaDosFundos);
-            var frestas=new GameObject("Frestas • porta dos fundos").transform;
-            frestas.SetParent(area,false);
-            for(int i=0;i<PlantaDaTrilha.Frestas.Length;i++)
-            {
-                var fresta=new GameObject("Fresta "+(i+1)).AddComponent<BoxCollider>();
-                fresta.transform.SetParent(frestas,false);
-                fresta.transform.position=PlantaDaTrilha.Frestas[i].center;
-                fresta.size=PlantaDaTrilha.Frestas[i].size;
-            }
             portaDeIda=PortaDePassagem("descompressão",PlantaDaTrilha.PortaDosFundosParaOAnexo,PlantaDaTrilha.GuinadaDaPortaDosFundosParaOAnexo,
-                PlantaDaTrilha.ChegadaNoAnexo,PlantaDaTrilha.GuinadaDeChegadaNoAnexo);
-            Sign("DESCOMPRESSÃO",PlantaDaTrilha.PlacaDaPortaDoAnexo,.09f,PlantaDaTrilha.GuinadaDaPlacaDaPortaDoAnexo);
+                PlantaDaTrilha.ChegadaNoAnexo,PlantaDaTrilha.GuinadaDeChegadaNoAnexo,avisaTrava:true);
+            // Coladas na parede (x 3,93), as placas ficam fixas; fixar na criação garante isso mesmo se a parede não for detectada.
+            Sign("SALA DE DESCOMPRESSÃO",PlantaDaTrilha.PlacaDaPortaDoAnexo,.09f,PlantaDaTrilha.GuinadaDaPlacaDaPortaDoAnexo).GetComponent<Placa>().viraParaQuemOlha=false;
+            // Acima do batente (que vai até 2,2 m), logo abaixo do nome da sala.
+            avisoDaPorta=Sign("Disponível ao fim do expediente",PlantaDaTrilha.PlacaDaPortaDoAnexo+Vector3.down*.16f,.06f,PlantaDaTrilha.GuinadaDaPlacaDaPortaDoAnexo);
+            avisoDaPorta.GetComponent<Placa>().viraParaQuemOlha=false;
+            avisoDaPorta.gameObject.SetActive(false);
+            ticks.Add(()=>{ if(avisoDaPorta.gameObject.activeSelf && Time.time>avisoAte) avisoDaPorta.gameObject.SetActive(false); });
+        }
+        /// <summary>Porta trancada clicada antes da hora: mostra o aviso por 3 s e não atravessa.</summary>
+        void AvisarPortaTravada()
+        {
+            avisoDaPorta.gameObject.SetActive(true);
+            avisoAte=Time.time+3f;
         }
 
-        /// <summary>Fim da trilha: abre a porta de vidro dos fundos, destranca as duas portas do anexo e liga o anexo.</summary>
+        /// <summary>Fim da trilha: destranca as duas portas do anexo e liga o anexo.</summary>
         public void LiberarDescompressao()
         {
             if(portaDosFundosAberta)return;
             portaDosFundosAberta=true;
-            portaDeVidro.Abrir();
-            placaDaPorta.text="DESCOMPRESSÃO   •   ENTRADA LIBERADA";
             portaDeIda.Liberada=true; portaDeVolta.Liberada=true;
             descompressao.gameObject.SetActive(true); Physics.SyncTransforms();
         }
@@ -525,7 +521,7 @@ namespace SebraeLab.Missions
             Sign("VOLTAR AO PRÉDIO",PlantaDaTrilha.PlacaDeVoltaNoAnexo,.09f,PlantaDaTrilha.GuinadaDaPlacaDeVolta);
             Station("RECOMEÇAR O DIA",L(new Vector3(50,1,-6)),()=>UnityEngine.SceneManagement.SceneManager.LoadScene(gameObject.scene.name),guinada:guinada);
             area=trilha;
-            descompressao.gameObject.SetActive(false); // só aparece quando a porta dos fundos abre
+            descompressao.gameObject.SetActive(false); // só aparece quando a porta da descompressão destranca
         }
         GameObject ArcadeArrow(Transform holder)
         {
