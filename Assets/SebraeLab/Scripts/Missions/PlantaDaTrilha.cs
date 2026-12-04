@@ -174,11 +174,12 @@ namespace SebraeLab.Missions
         public static readonly Vector3 AlvoDaPortaDaDescompressao = new Vector3(3.9f, 2.15f, -12.5f);
 
         /// <summary>
-        /// Onde a pessoa fica para pegar ou entregar algo em <paramref name="ponto"/> nos fundos: ao norte dos móveis (z no máximo
-        /// −10,4, ou o próprio z do ponto se for mais ao norte) e a 65 cm da estante, sem encostar na parede oeste.
+        /// Onde a pessoa fica para pegar ou entregar algo em <paramref name="ponto"/> nos fundos: ao norte dos móveis (z a partir de
+        /// −10,4, ou o próprio z do ponto se for mais ao norte) e a 65 cm da estante, sem encostar na parede oeste. Para os livros
+        /// da estante (x a oeste de −4,5) a pessoa fica ao lado dela, a partir de z −10,8, antes da quina da mesa.
         /// </summary>
         public static Vector3 ChaoDiante(Vector3 ponto) =>
-            new Vector3(Mathf.Max(ponto.x, -4.5f), 0f, Mathf.Max(ponto.z, -10.4f));
+            new Vector3(Mathf.Max(ponto.x, -4.5f), 0f, Mathf.Max(ponto.z, ponto.x < -4.5f ? -10.8f : -10.4f));
 
         // ---------------------------------------------------------------- Caminhada (grade de 20 cm, quatro direções)
         public const float LimiteDoTrecho = 18f;

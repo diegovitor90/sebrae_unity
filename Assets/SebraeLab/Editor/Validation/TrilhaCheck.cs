@@ -1276,13 +1276,15 @@ namespace SebraeLab.Editor
             var pegaLivro = livro ? livro.GetComponent<XRGrabInteractable>() : null;
             if (marcador && livro && pegaLivro)
             {
-                r.Check(marcador.Frase == "Pegar o livro" && Vector3.Distance(marcador.Ponto, livro.position) < .3f,
-                    $"organização, mão vazia: o marcador diz \"{marcador.Frase}\" e fica sobre o livro dos fundos");
+                var vazio = AlvoComGerenteConcluido(mission);
+                r.Check(vazio.Frase == "Pegar o livro" && Vector3.Distance(vazio.Ponto, livro.position) < .3f,
+                    $"organização, mão vazia: o marcador diz \"{vazio.Frase}\" e fica sobre o livro dos fundos");
                 pegaLivro.selectEntered.Invoke(new SelectEnterEventArgs());
                 yield return null; yield return null; yield return null;
                 var estante = PlantaDaTrilha.DestinoDosLivros[0];
-                r.Check(marcador.Frase == "Guardar o livro na estante" && Vector3.Distance(marcador.Ponto, estante) < .15f,
-                    $"livro na mão: o marcador diz \"{marcador.Frase}\" e fica na estante ({Vector3.Distance(marcador.Ponto, estante):0.###} m do lugar)");
+                var comLivro = AlvoComGerenteConcluido(mission);
+                r.Check(comLivro.Frase == "Guardar o livro na estante" && Vector3.Distance(comLivro.Ponto, estante) < .15f,
+                    $"livro na mão: o marcador diz \"{comLivro.Frase}\" e fica na estante ({Vector3.Distance(comLivro.Ponto, estante):0.###} m do lugar)");
                 pegaLivro.selectExited.Invoke(new SelectExitEventArgs());
                 yield return null; yield return null;
             }
@@ -1324,8 +1326,20 @@ namespace SebraeLab.Editor
             r.Check(entregues == 6 && etapas.Em(EtapaExpediente.Descompressao) && day.PortaDosFundosAberta,
                 $"os seis itens entregues concluem a organização e a descompressão está liberada ({entregues} de 6, etapa {etapas.Atual})");
             yield return null; yield return null; yield return null;
-            r.Check(marcador && marcador.Frase == "Entrar na descompressão" && Vector3.Distance(marcador.Ponto, PlantaDaTrilha.AlvoDaPortaDaDescompressao) < .01f,
-                $"no fim, o marcador diz \"{(marcador ? marcador.Frase : "?")}\" e fica sobre a porta da descompressão");
+            var noFim = AlvoComGerenteConcluido(mission);
+            r.Check(noFim.Frase == "Entrar na descompressão" && Vector3.Distance(noFim.Ponto, PlantaDaTrilha.AlvoDaPortaDaDescompressao) < .01f,
+                $"no fim, o marcador diz \"{noFim.Frase}\" e fica sobre a porta da descompressão");
+        }
+
+        /// <summary>
+        /// O alvo que o marcador teria com o estado de agora e o gerente já concluído: a seção Encaixe não faz a conversa com o
+        /// gerente (State só avança pelo diálogo), mas o resto do estado (etapa, item na mão, quantos entregues) é o de verdade.
+        /// </summary>
+        static AlvoDoMarcador AlvoComGerenteConcluido(ManagerMission mission)
+        {
+            var estado = mission.day.Estado();
+            estado.Gerente = ManagerMissionState.Completed;
+            return GuiaDaTrilha.Alvo(estado);
         }
 
         /// <summary>Pega o item, leva até <paramref name="onde"/> e solta, como as mãos fariam; espera o jogo processar a soltura.</summary>

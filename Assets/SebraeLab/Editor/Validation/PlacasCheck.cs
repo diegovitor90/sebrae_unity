@@ -243,7 +243,7 @@ namespace SebraeLab.Editor
             yield return null;
 
             // A placa de mesmo nome sobre a porta dos fundos fica colada na parede (x 3,93) e é fixa.
-            var daPorta = PlacasPorTexto("SALA DE DESCOMPRESSÃO").Where(p => PlantaDaTrilha.Fundos.Contains(p.transform.position)).ToArray();
+            var daPorta = PlacasPorTexto("SALA DE DESCOMPRESSÃO").Where(p => Vector3.Distance(p.transform.position, PlantaDaTrilha.PlacaDaPortaDoAnexo) < .3f).ToArray();
             r.Check(daPorta.Length == 1, $"há uma placa SALA DE DESCOMPRESSÃO sobre a porta dos fundos ({daPorta.Length})");
             foreach (var fixa in daPorta)
             {
